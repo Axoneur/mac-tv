@@ -11,4 +11,6 @@ struct AppServices {
     var updater: Updater = .shared
     var topShelf: TopShelfFeed = .shared
     var feedback: Feedback = .shared
+    var musicSourceURL = MusicSource.load(
+        from: AppFolder.url.appendingPathComponent("music-source.txt"))
 }

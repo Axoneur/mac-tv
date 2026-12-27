@@ -133,6 +133,7 @@ final class TopShelfFeed: ObservableObject {
 
     /// An app's own shows; apps with none (websites, Mac apps, games) get the top of every app's.
     func shows(for serviceID: String) -> [Show] {
+        if serviceID == "music-source" { return [] }
         if let own = ready[serviceID], !own.isEmpty { return own }
         return mix
     }

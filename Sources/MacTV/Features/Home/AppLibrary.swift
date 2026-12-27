@@ -99,10 +99,12 @@ final class AppLibrary {
         return true
     }
 
-    func services() -> [Service] {
+    func services(additionalServices: [Service] = []) -> [Service] {
         let visible = orderedApps.filter { !saved.hidden.contains($0.id) && $0.isAvailable }
         let tail = Catalog.services.filter { !Self.canArrange($0) }
-        return visible.filter { isPinned($0.id) } + visible.filter { !isPinned($0.id) } + tail
+        var apps = visible.filter { isPinned($0.id) } + visible.filter { !isPinned($0.id) }
+        apps.insert(contentsOf: additionalServices, at: min(5, apps.count))
+        return apps + tail
     }
 
     private static func canArrange(_ service: Service) -> Bool {

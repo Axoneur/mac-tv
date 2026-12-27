@@ -10,7 +10,6 @@ struct BrowserPreferencesTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         try body(defaults)
     }
-
     @Test
     func choicesArePersistedPerProfileAndDefaultToBuiltIn() throws {
         try withDefaults { defaults in

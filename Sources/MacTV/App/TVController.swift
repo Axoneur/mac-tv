@@ -80,6 +80,7 @@ final class TVController: NSObject, ObservableObject {
     let notices = Notices()
     /// The connected game controller, if any.
     @Published var controller: ControllerInfo?
+    private let musicService: Service?
     /// Last device that issued a command — footer legends show its glyphs.
     @Published var lastInputKind: InputKind = .keyboard
     /// Controller on-screen keyboard over the streaming player.
@@ -370,6 +371,10 @@ final class TVController: NSObject, ObservableObject {
         self.profiles = store
         self.profile = store.current
         self.library = library
+        musicService = appServices.musicSourceURL.map {
+            Service(id: "music-source", name: String(localized: "Music"), kind: .web($0),
+                    accent: "#8E8E93", deep: "#16171B")
+        }
         let pc = PlaybackCoordinator(jellyfin: appServices.jellyfin)
         let rc = RemoteCoordinator()
         let dc = DisplayCoordinator(preferences: appServices.preferences)
@@ -392,7 +397,7 @@ final class TVController: NSObject, ObservableObject {
                               cc.objectWillChange, idleCoordinator.objectWillChange, preferences.objectWillChange].map {
             $0.sink { [weak self] in self?.objectWillChange.send() }
         }
-        services = library.services()
+        services = library.services(additionalServices: musicService.map { [$0] } ?? [])
     }
 
     // MARK: - Screensaver and sleep timer
@@ -413,7 +418,7 @@ final class TVController: NSObject, ObservableObject {
         let focusedID: String?
         if case .app(let index) = focus, services.indices.contains(index) { focusedID = services[index].id }
         else { focusedID = shelfID }
-        services = library.services()
+        services = library.services(additionalServices: musicService.map { [$0] } ?? [])
         if let index = services.firstIndex(where: { $0.id == shelfID }),
            homeLayout == .pages || index < columns {
             shelfAppIndex = index
@@ -696,9 +701,7 @@ final class TVController: NSObject, ObservableObject {
         playbackCoordinator.closeExternalBrowser()
         var opened = ["app": analyticsAppName(service)]
         if case .web = service.kind {
-            // A fixed word for other browsers: bundle ids aren't sent.
-            let choice = browserPreferences.choice(for: profile.id)
-            if case .app = choice { opened["player"] = "other" } else { opened["player"] = choice.rawValue }
+            opened["player"] = "embedded"
         }
         Analytics.send(.appOpened, opened)
         playbackCoordinator.resetPlaybackRequest()
