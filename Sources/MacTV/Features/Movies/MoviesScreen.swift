@@ -784,7 +784,11 @@ struct MoviePlayerView: View {
                             }
                             if player.audioOptions.count > 1 {
                                 PlayerButton(symbol: "speaker.wave.2.bubble", size: 68,
-                                             lit: player.menu != nil && !player.menuShowsSubtitles) { player.toggleMenu(subtitles: false) }
+                                             lit: player.menuShowsAudioTracks) { player.toggleMenu(subtitles: false) }
+                            }
+                            if !player.audioOptions.isEmpty {
+                                PlayerButton(symbol: player.audioProfile.symbol, size: 68,
+                                             lit: player.menuShowsAudioProfiles) { player.toggleAudioProfileMenu() }
                             }
                         }
                     }
@@ -834,7 +838,7 @@ struct MoviePlayerView: View {
 
     private func menuView(_ menu: MoviePlayer.Menu) -> some View {
         let columns = player.menuColumns
-        let titles = columns.count == 2 ? [String(localized: "Audio"), String(localized: "Subtitles")] : [String(localized: "Subtitles")]
+        let titles = player.menuTitles
         return HStack(alignment: .top, spacing: 40) {
             ForEach(Array(columns.enumerated()), id: \.offset) { column, options in
                 VStack(alignment: .leading, spacing: 8) {

@@ -31,7 +31,9 @@ extension TVController {
     func addWebsite(name: String?, address: String) -> AddedApp? {
         var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.contains("://") { text = "https://" + text }
-        guard let url = URL(string: text), let host = url.host(), host.contains(".") else { return nil }
+        guard let url = URL(string: text),
+              ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
+              let host = url.host(), host.contains(".") else { return nil }
         let fallbackName = host.replacingOccurrences(of: "www.", with: "").split(separator: ".").first.map {
             $0.prefix(1).uppercased() + $0.dropFirst()
         } ?? host
@@ -145,6 +147,7 @@ extension TVController {
     func useIcon(_ png: Data?, for id: String, in origin: AppLibrary? = nil) {
         let target = origin ?? library
         guard target.containsAddedApp(id) else { return }
+        guard !target.hasCustomIcon(id) else { return }
         if let png {
             // `cgImage(forProposedRect: nil)` often returns nil for workspace-drawn Mac icons.
             let accent = Self.cgImage(fromPNG: png).flatMap(TileArt.brandColor(from:))
@@ -178,4 +181,62 @@ extension TVController {
     func iconPNG(for id: String) -> Data? {
         services.first { $0.id == id }.flatMap { Icons.png(for: $0) }
     }
+}
+
+@MainActor
+extension TVController {
+func chooseCustomIcon(for id: String) {
+    guard library.containsAddedApp(id) else { return }
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.png, .jpeg]
+    panel.allowsMultipleSelection = false
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    guard let image = NSImage(contentsOf: url) else {
+        showToast(String(localized: "That image couldn't be opened."))
+        return
+    }
+    var rect = NSRect(origin: .zero, size: image.size)
+    guard let cgImage = image.cgImage(forProposedRect: &rect, context: nil, hints: nil),
+          let png = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:]) else {
+        showToast(String(localized: "That image couldn't be used as an icon."))
+        return
+    }
+    let accent = Self.cgImage(fromPNG: png).flatMap(TileArt.brandColor(from:))
+    library.setIcon(png, accent: accent, for: id, custom: true)
+    Icons.forget(id)
+    reloadServices()
+}
+
+func resetCustomIcon(for id: String) {
+    guard library.resetIcon(for: id) else { return }
+    Icons.forget(id)
+    reloadServices()
+    guard let service = services.first(where: { $0.id == id }), case .web(let url) = service.kind else { return }
+    Task { [weak self] in
+        let png = await IconFinder.icon(forSite: url, name: service.name)
+        await MainActor.run { self?.useIcon(png, for: id) }
+    }
+}
+
+func setFolder(_ folderName: String?, for id: String) {
+    guard library.setFolder(folderName, for: id) else {
+        showToast(String(localized: "Couldn't save that folder."))
+        return
+    }
+    reloadServices()
+}
+
+func createFolder(for id: String) {
+    let alert = NSAlert()
+    alert.messageText = String(localized: "Create a folder")
+    let field = NSTextField(string: "")
+    field.placeholderString = String(localized: "Folder name")
+    alert.accessoryView = field
+    alert.addButton(withTitle: String(localized: "Create"))
+    alert.addButton(withTitle: String(localized: "Cancel"))
+    guard alert.runModal() == .alertFirstButtonReturn else { return }
+    let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty else { return }
+    setFolder(name, for: id)
+}
 }

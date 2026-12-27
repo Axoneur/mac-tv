@@ -35,6 +35,82 @@ struct Screensaver: View {
     }
 }
 
+struct OnlineImageScreenSaver: View {
+    let themes: [OnlineImageTheme]
+    @Environment(\.canvasSize) private var canvas
+    @State private var current: OnlineScreenSaverImage?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        ZStack {
+            if let current, let image = ScreenImages.image(current.localURL) {
+                DriftingPicture(image: image, since: current.displayedAt, zoom: 0.08, duration: 600)
+            } else {
+                DriftingColor()
+            }
+            LinearGradient(colors: [.clear, .black.opacity(0.72)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 8) {
+                Spacer()
+                if let current {
+                    Text(current.title)
+                        .font(.tv(.callout, emphasized: true))
+                        .lineLimit(1)
+                    HStack(spacing: 5) {
+                        Text("Image by \(current.artist)")
+                        Text("·")
+                        if let licenseURL = current.licenseURL {
+                            Link(current.license, destination: licenseURL)
+                        } else {
+                            Text(current.license)
+                        }
+                    }
+                    .font(.tv(.caption1))
+                    .lineLimit(1)
+                    Link("Wikimedia Commons", destination: current.sourceURL)
+                        .font(.tv(.caption2))
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.tv(.caption2))
+                        .foregroundStyle(.white.opacity(0.65))
+                }
+            }
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.45), radius: 12, y: 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .padding(.horizontal, 90)
+            .padding(.bottom, 68)
+        }
+        .frame(width: canvas.width, height: canvas.height)
+        .task(id: themes) { await rotateImages() }
+    }
+
+    @MainActor
+    private func rotateImages() async {
+        await loadNextImage()
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(for: CommonsImageLibrary.rotationInterval)
+            } catch {
+                return
+            }
+            await loadNextImage()
+        }
+    }
+
+    @MainActor
+    private func loadNextImage() async {
+        do {
+            current = try await CommonsImageLibrary.shared.nextImage(themes: themes)
+            errorMessage = nil
+        } catch {
+            Log.app.error("Couldn't load an online screensaver image: \(error.localizedDescription, privacy: .public)")
+            errorMessage = String(localized: "Couldn't load online images. Check your internet connection.")
+        }
+    }
+}
+
 /// Plays aerial films one after another, muted and filling the screen.
 struct AerialPlayer: NSViewRepresentable {
     let films: [URL]

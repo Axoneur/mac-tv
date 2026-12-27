@@ -15,6 +15,8 @@ final class Preferences: ObservableObject {
         self.defaults = defaults
         autoSkip = defaults.object(forKey: Key.autoSkip) as? Bool ?? true
         autoNext = defaults.object(forKey: Key.autoNext) as? Bool ?? true
+        blockAds = defaults.object(forKey: Key.blockAds) as? Bool ?? true
+        liquidGlass = defaults.object(forKey: Key.liquidGlass) as? Bool ?? true
         keepMacAwake = defaults.object(forKey: Key.keepMacAwake) as? Bool ?? true
         lidOverride = defaults.bool(forKey: Key.lidOverride)
         navigationSounds = defaults.object(forKey: Key.navigationSounds) as? Bool ?? true
@@ -25,6 +27,7 @@ final class Preferences: ObservableObject {
         saverDelay = defaults.object(forKey: Key.saverDelay) as? Int
         saverClock = defaults.object(forKey: Key.saverClock) as? Bool ?? true
         saverAerialCategory = defaults.string(forKey: Key.saverAerialCategory)
+        onlineImageThemes = defaults.stringArray(forKey: Key.onlineImageThemes) ?? []
         saverPhotos = defaults.string(forKey: Key.saverPhotos)
         dedicatedTVMode = defaults.bool(forKey: Key.dedicatedTVMode)
         preferredTVDisplay = defaults.string(forKey: Key.preferredTVDisplay)
@@ -42,6 +45,7 @@ final class Preferences: ObservableObject {
         // Off until turned on: it's an open service on the network (no pairing, by DIAL's design),
         // and it brings the Local Network prompt.
         youtubeCastingEnabled = defaults.object(forKey: Key.youtubeCastingEnabled) as? Bool ?? false
+        appDNSOverHTTPS = defaults.bool(forKey: Key.appDNSOverHTTPS)
     }
 
     // MARK: Watching
@@ -50,8 +54,14 @@ final class Preferences: ObservableObject {
     @Published var autoSkip: Bool { didSet { save(autoSkip, Key.autoSkip) } }
     /// Press Next Episode when the player offers it.
     @Published var autoNext: Bool { didSet { save(autoNext, Key.autoNext) } }
+    /// Blocks known third-party advertising and tracking hosts in the built-in web player.
+    @Published var blockAds: Bool { didSet { save(blockAds, Key.blockAds) } }
+    /// Use the macOS 26 Liquid Glass controls, like Apple TV; otherwise use frosted material.
+    @Published var liquidGlass: Bool { didSet { save(liquidGlass, Key.liquidGlass) } }
     /// Advertise Mac TV on the local network over DIAL so phones can cast from the YouTube app.
     @Published var youtubeCastingEnabled: Bool { didSet { save(youtubeCastingEnabled, Key.youtubeCastingEnabled) } }
+    /// Route Mac TV's internal URLSession requests through its local Cloudflare DoH proxy.
+    @Published var appDNSOverHTTPS: Bool { didSet { save(appDNSOverHTTPS, Key.appDNSOverHTTPS) } }
 
     // MARK: Power
 
@@ -81,6 +91,7 @@ final class Preferences: ObservableObject {
     @Published var saverClock: Bool { didSet { save(saverClock, Key.saverClock) } }
     /// A live wallpaper category's id; nil plays all of them.
     @Published var saverAerialCategory: String? { didSet { save(saverAerialCategory, Key.saverAerialCategory) } }
+    @Published var onlineImageThemes: [String] { didSet { save(onlineImageThemes, Key.onlineImageThemes) } }
     /// The Your Photos folder's path; nil for Pictures.
     @Published var saverPhotos: String? { didSet { save(saverPhotos, Key.saverPhotos) } }
 
@@ -116,6 +127,8 @@ final class Preferences: ObservableObject {
     private enum Key {
         static let autoSkip = "autoSkip"
         static let autoNext = "autoNext"
+        static let blockAds = "blockAds"
+        static let liquidGlass = "liquidGlass"
         static let keepMacAwake = "keepMacAwake"
         static let lidOverride = "lidOverride"
         static let navigationSounds = "uiFeedback"
@@ -126,6 +139,7 @@ final class Preferences: ObservableObject {
         static let saverDelay = "saverDelay"
         static let saverClock = "saverClock"
         static let saverAerialCategory = "saverAerialCategory"
+        static let onlineImageThemes = "onlineImageThemes"
         static let saverPhotos = "saverPhotos"
         static let dedicatedTVMode = "dedicatedTVMode"
         static let preferredTVDisplay = "preferredTVDisplay"
@@ -136,5 +150,6 @@ final class Preferences: ObservableObject {
         static let showPairingAtLaunch = "showPairingAtLaunch"
         static let homeLayout = "homeLayout"
         static let youtubeCastingEnabled = "youtubeCastingEnabled"
+        static let appDNSOverHTTPS = "appDNSOverHTTPS"
     }
 }

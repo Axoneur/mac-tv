@@ -1,5 +1,16 @@
 import SwiftUI
 
+private struct TVLiquidGlassEnabledKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var tvLiquidGlassEnabled: Bool {
+        get { self[TVLiquidGlassEnabledKey.self] }
+        set { self[TVLiquidGlassEnabledKey.self] = newValue }
+    }
+}
+
 /// Mac TV's motion, built from Apple's system springs so everything moves with one feel.
 /// With Reduce Motion on, views fade instead of moving, scaling or tilting.
 enum Motion {
@@ -33,17 +44,13 @@ extension View {
     /// modifiers; `interactive` makes a control respond to the pointer, and `tint` marks
     /// prominence, like a focused button. Frosted material before macOS 26.
     /// `enabled: false` keeps the modifier in place as `.identity`, so switching glass off never changes the view's identity.
-    @ViewBuilder
-    func tvGlass<S: InsettableShape>(in shape: S, interactive: Bool = false, tint: Color? = nil, enabled: Bool = true) -> some View {
-        if #available(macOS 26, *) {
-            glassEffect(enabled ? .regular.tint(tint).interactive(interactive) : .identity, in: shape)
-        } else if enabled {
-            background(tint ?? .clear, in: shape)
-                .background(.ultraThinMaterial, in: shape)
-                .overlay(shape.strokeBorder(.white.opacity(0.18)))
-        } else {
-            self
-        }
+    func tvGlass<S: InsettableShape>(
+        in shape: S,
+        interactive: Bool = false,
+        tint: Color? = nil,
+        enabled: Bool = true
+    ) -> some View {
+        modifier(TVLiquidGlassModifier(shape: shape, interactive: interactive, tint: tint, enabled: enabled))
     }
 
     /// tvOS focus on a control: a solid white platter when focused, the control's glass otherwise. Tinting the
@@ -78,6 +85,29 @@ extension View {
             glassEffectTransition(.materialize)
         } else {
             transition(.opacity)
+        }
+    }
+}
+
+private struct TVLiquidGlassModifier<S: InsettableShape>: ViewModifier {
+    @Environment(\.tvLiquidGlassEnabled) private var themeEnabled
+    let shape: S
+    let interactive: Bool
+    let tint: Color?
+    let enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let useGlass = enabled && themeEnabled
+        if #available(macOS 26, *) {
+            content.glassEffect(useGlass ? .regular.tint(tint).interactive(interactive) : .identity, in: shape)
+        } else if useGlass {
+            content
+                .background(tint ?? .clear, in: shape)
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(shape.strokeBorder(.white.opacity(0.18)))
+        } else {
+            content
         }
     }
 }

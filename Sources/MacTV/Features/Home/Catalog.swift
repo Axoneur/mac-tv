@@ -31,6 +31,8 @@ struct Service: Identifiable, Hashable {
     var regions: Set<String>? = nil
     /// App Store search term when `name` is ambiguous (e.g. My5 → "Channel 5", CTV → "CTV+").
     var iconQuery: String? = nil
+    /// Optional custom folder for a tile.
+    var folderName: String? = nil
 
     /// Installed, and streams in this Mac's region.
     var isAvailable: Bool {
@@ -86,6 +88,12 @@ enum Catalog {
                 icon: "appletv.png", accent: "#9A9AA2", deep: "#18181B"),
         Service(id: "spotify", name: "Spotify", kind: .web(URL(string: "https://open.spotify.com")!),
                 icon: "spotify.png", accent: "#1ED760", deep: "#06210F"),
+        Service(id: "fitnessblender", name: "Fitness Blender",
+                kind: .web(URL(string: "https://www.fitnessblender.com/videos?exclusive%5B%5D=0")!),
+                accent: "#48A868", deep: "#102719"),
+        Service(id: "muscleandstrength", name: "Muscle & Strength",
+                kind: .web(URL(string: "https://www.muscleandstrength.com/exercises")!),
+                accent: "#E85B45", deep: "#32130F"),
         Service(id: "ytmusic", name: "YouTube Music", kind: .web(URL(string: "https://music.youtube.com")!),
                 icon: "ytmusic.png", accent: "#FF2D2D", deep: "#2B0606"),
         Service(id: "itvx", name: "ITVX", kind: .web(URL(string: "https://www.itv.com/watch")!),

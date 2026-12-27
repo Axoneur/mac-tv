@@ -4,16 +4,16 @@ import SwiftUI
 /// section's symbol large on the left like tvOS. Driven by the D-pad, the keyboard or the mouse.
 struct SettingsPanel: Equatable {
     enum Section: Int, CaseIterable {
-        case profiles, remotes, watching, screenSaver, sounds, apps, movies, dedicatedTV, power, about
+        case profiles, remotes, watching, screenSaver, sounds, appearance, apps, movies, dedicatedTV, power, about
     }
 
     /// One row on a section's page.
     enum Row: Equatable {
         case phoneRemote, pairingCode, controller, keyboardLayout, autoShowKeyboard
-        case sleepTimer, autoSkip, autoNext, youtubeCasting, playbackCheck, websitePlayer
-        case addApp, arrangeApps, topShelfPreferences, homeLayout
+        case sleepTimer, autoSkip, autoNext, blockAds, youtubeCasting, appDNSOverHTTPS, playbackCheck, websitePlayer, liquidGlass
+        case addApp, arrangeApps, topShelfPreferences, homeLayout, exportApps, importApps, browseFolders, searchApps
         case dedicatedTV, preferredDisplay, launchAtLogin, startFullScreen, macAppsFullScreen
-        case wallpaper, aerialCategory, saverDelay, saverClock, saverPreview
+        case wallpaper, aerialCategory, imageThemes, saverDelay, saverClock, saverPreview
         case audioOutput, feedback
         case keepMacAwake, lidOverride, lockScreen, screenOff, sleepMac
         case version, update, autoUpdate, source, report, analytics
@@ -21,8 +21,8 @@ struct SettingsPanel: Equatable {
         /// Left/right steps or toggles this row; otherwise left goes back.
         var adjustsWithArrows: Bool {
             switch self {
-            case .sleepTimer, .wallpaper, .aerialCategory, .saverDelay, .saverClock, .feedback,
-                 .autoSkip, .autoNext, .youtubeCasting, .websitePlayer, .homeLayout, .keyboardLayout, .autoShowKeyboard,
+            case .sleepTimer, .wallpaper, .aerialCategory, .imageThemes, .saverDelay, .saverClock, .feedback,
+                 .autoSkip, .autoNext, .blockAds, .youtubeCasting, .appDNSOverHTTPS, .websitePlayer, .liquidGlass, .homeLayout, .keyboardLayout, .autoShowKeyboard,
                  .dedicatedTV, .preferredDisplay, .launchAtLogin, .startFullScreen, .macAppsFullScreen,
                  .keepMacAwake, .lidOverride, .analytics, .autoUpdate:
                 true
@@ -34,7 +34,7 @@ struct SettingsPanel: Equatable {
         /// Verb for the OK / Select hint on this row.
         var okVerb: LocalizedStringResource? {
             switch self {
-            case .autoSkip, .autoNext, .youtubeCasting, .saverClock, .feedback, .keepMacAwake, .lidOverride,
+            case .autoSkip, .autoNext, .blockAds, .youtubeCasting, .appDNSOverHTTPS, .liquidGlass, .imageThemes, .saverClock, .feedback, .keepMacAwake, .lidOverride,
                  .analytics, .autoUpdate, .dedicatedTV, .launchAtLogin, .autoShowKeyboard,
                  .startFullScreen, .macAppsFullScreen:
                 "Toggle"
@@ -42,7 +42,7 @@ struct SettingsPanel: Equatable {
                  .homeLayout, .keyboardLayout:
                 // ←→ already says Change; OK advances the same value.
                 "Select"
-            case .phoneRemote, .addApp, .arrangeApps, .topShelfPreferences, .playbackCheck, .audioOutput, .lockScreen:
+            case .phoneRemote, .addApp, .arrangeApps, .topShelfPreferences, .exportApps, .importApps, .browseFolders, .searchApps, .playbackCheck, .audioOutput, .lockScreen:
                 "Open"
             case .saverPreview: "Preview"
             case .screenOff: "Turn Off"
@@ -60,6 +60,7 @@ struct SettingsPanel: Equatable {
     /// On the section's own page rather than the list of sections.
     var open = false
     var row = 0
+    var selectedThemeIndex = 0
     /// Sleep Mac asks for a second press, like the phone remote's double tap.
     var confirmingSleep = false
 }
@@ -72,6 +73,7 @@ extension SettingsPanel.Section {
         case .watching: String(localized: "Watching")
         case .screenSaver: String(localized: "Screen Saver")
         case .sounds: String(localized: "Sounds and Haptics")
+        case .appearance: String(localized: "Appearance")
         case .apps: String(localized: "Apps")
         case .movies: String(localized: "Movies")
         case .dedicatedTV: String(localized: "Dedicated TV")
@@ -87,6 +89,7 @@ extension SettingsPanel.Section {
         case .watching: "play.tv.fill"
         case .screenSaver: "sparkles.tv.fill"
         case .sounds: "speaker.wave.2.fill"
+        case .appearance: "circle.lefthalf.filled"
         case .apps: "square.grid.2x2.fill"
         case .movies: "film.stack.fill"
         case .dedicatedTV: "tv.fill"
@@ -102,6 +105,7 @@ extension SettingsPanel.Section {
         case .watching: String(localized: "Skip intros and recaps, play the next episode, and set a sleep timer.")
         case .screenSaver: String(localized: "Shown after a few idle minutes on the home screen. Any press brings you back.")
         case .sounds: String(localized: "Quiet clicks as you move around, and a tap on the trackpad or controller.")
+        case .appearance: String(localized: "Choose Apple TV Liquid Glass or a classic frosted-material look.")
         case .apps: String(localized: "Add any website, Mac app or Steam game to the home screen.")
         case .movies: String(localized: "Play the video files in your folders, MKV included.")
         case .dedicatedTV: String(localized: "Choose a display and start Mac TV automatically.")
@@ -113,17 +117,21 @@ extension SettingsPanel.Section {
     /// The rows on its page; empty for sections that open somewhere else.
     @MainActor var rows: [SettingsPanel.Row] {
         switch self {
-        case .remotes: [.phoneRemote, .pairingCode, .controller, .keyboardLayout, .autoShowKeyboard]
-        case .watching: [.sleepTimer, .autoSkip, .autoNext, .youtubeCasting, .playbackCheck, .websitePlayer]
-        case .screenSaver: ScreenSaverSettings.wallpaper == .aerials && !Aerials.categories.isEmpty
-            ? [.wallpaper, .aerialCategory, .saverDelay, .saverClock, .saverPreview]
-            : [.wallpaper, .saverDelay, .saverClock, .saverPreview]
-        case .sounds: [.audioOutput, .feedback]
-        case .apps: [.addApp, .arrangeApps, .topShelfPreferences, .homeLayout, .macAppsFullScreen]
-        case .dedicatedTV: [.dedicatedTV, .preferredDisplay, .launchAtLogin, .startFullScreen]
-        case .power: [.keepMacAwake, .lidOverride, .lockScreen, .screenOff, .sleepMac]
-        case .about: [.version, .update, .autoUpdate, .source, .report] + (Analytics.available ? [.analytics] : [])
-        case .profiles, .movies: []
+        case .remotes: return [.phoneRemote, .pairingCode, .controller, .keyboardLayout, .autoShowKeyboard]
+        case .watching: return [.sleepTimer, .autoSkip, .autoNext, .blockAds, .youtubeCasting, .appDNSOverHTTPS, .playbackCheck, .websitePlayer]
+        case .screenSaver:
+            var result: [SettingsPanel.Row] = [.wallpaper]
+            if ScreenSaverSettings.wallpaper == .aerials && !Aerials.categories.isEmpty { result.append(.aerialCategory) }
+            if ScreenSaverSettings.wallpaper == .onlineImages { result.append(.imageThemes) }
+            result += [.saverDelay, .saverClock, .saverPreview]
+            return result
+        case .sounds: return [.audioOutput, .feedback]
+        case .appearance: return [.liquidGlass]
+        case .apps: return [.addApp, .arrangeApps, .browseFolders, .searchApps, .topShelfPreferences, .homeLayout, .exportApps, .importApps, .macAppsFullScreen]
+        case .dedicatedTV: return [.dedicatedTV, .preferredDisplay, .launchAtLogin, .startFullScreen]
+        case .power: return [.keepMacAwake, .lidOverride, .lockScreen, .screenOff, .sleepMac]
+        case .about: return [.version, .update, .autoUpdate, .source, .report] + (Analytics.available ? [.analytics] : [])
+        case .profiles, .movies: return []
         }
     }
 }
@@ -227,12 +235,23 @@ extension TVController {
         case .autoShowKeyboard: preferences.autoShowOnScreenKeyboard = forward
         case .wallpaper: ScreenSaverSettings.step(forward ? 1 : -1)
         case .aerialCategory: ScreenSaverSettings.stepAerialCategory(forward ? 1 : -1)
+        case .imageThemes:
+            let count = OnlineImageTheme.allCases.count
+            let current = settings?.selectedThemeIndex ?? 0
+            settings?.selectedThemeIndex = (current + (forward ? 1 : count - 1)) % count
         case .saverDelay: ScreenSaverSettings.stepDelay(forward ? 1 : -1)
         case .saverClock: ScreenSaverSettings.showClock = forward
         case .feedback: feedback.enabled = forward
         case .autoSkip: autoSkip = forward
         case .autoNext: autoNext = forward
+        case .blockAds: preferences.blockAds = forward
+        case .liquidGlass: preferences.liquidGlass = forward
         case .youtubeCasting: youtubeCastingEnabled = forward
+        case .appDNSOverHTTPS:
+            Task {
+                do { try await AppNetwork.shared.setDNSOverHTTPS(forward) }
+                catch { Log.app.error("Couldn't change app DNS setting: \(error.localizedDescription, privacy: .public)") }
+            }
         case .homeLayout: stepHomeLayout(forward: forward)
         case .keepMacAwake: keepMacAwake = forward
         case .lidOverride: lidOverride = forward
@@ -254,9 +273,22 @@ extension TVController {
             settings = nil
             openAddApp()
         case .arrangeApps: openOrganizer()
+        case .browseFolders:
+            settings = nil
+            openFolderBrowser()
+        case .searchApps:
+            settings = nil
+            openHomeSearch()
+        case .exportApps: exportAppLibrary()
+        case .importApps: importAppLibrary()
         case .topShelfPreferences: openTopShelfPreferences()
         case .homeLayout: stepHomeLayout()
         case .youtubeCasting: youtubeCastingEnabled.toggle()
+        case .appDNSOverHTTPS:
+            Task {
+                do { try await AppNetwork.shared.setDNSOverHTTPS(!preferences.appDNSOverHTTPS) }
+                catch { Log.app.error("Couldn't change app DNS setting: \(error.localizedDescription, privacy: .public)") }
+            }
         case .playbackCheck: openPlaybackCheck()
         case .dedicatedTV: setDedicatedTVMode(!dedicatedTVMode)
         case .preferredDisplay: stepTVDisplay(1, wrap: true)
@@ -269,9 +301,16 @@ extension TVController {
         case .autoShowKeyboard: preferences.autoShowOnScreenKeyboard.toggle()
         case .autoSkip: autoSkip.toggle()
         case .autoNext: autoNext.toggle()
+        case .blockAds: preferences.blockAds.toggle()
+        case .liquidGlass: preferences.liquidGlass.toggle()
         case .wallpaper:
             if ScreenSaverSettings.wallpaper == .photos { ScreenSaverSettings.choosePhotosFolder() } else { ScreenSaverSettings.step(1) }
         case .aerialCategory: ScreenSaverSettings.stepAerialCategory(1, wrap: true)
+        case .imageThemes:
+            let themes = OnlineImageTheme.allCases
+            let index = settings?.selectedThemeIndex ?? 0
+            guard themes.indices.contains(index) else { return }
+            ScreenSaverSettings.toggleOnlineTheme(themes[index])
         case .saverDelay: ScreenSaverSettings.stepDelay(1, wrap: true)
         case .saverClock: ScreenSaverSettings.showClock.toggle()
         case .saverPreview:
@@ -318,8 +357,14 @@ extension TVController {
             let parts = [phonePaired ? String(localized: "Phone") : nil, controller?.name].compactMap { $0 }
             return parts.isEmpty ? String(localized: "Set up") : parts.joined(separator: " · ")
         case .watching: return autoSkip ? String(localized: "Skips intros") : String(localized: "Intros play")
-        case .screenSaver: return String(localized: "\(ScreenSaverSettings.wallpaper.title) · \(ScreenSaverSettings.delayMinutes) min")
+        case .screenSaver:
+            if ScreenSaverSettings.wallpaper == .onlineImages {
+                return String(localized: "Online images · every 10 minutes")
+            }
+            return String(localized: "\(ScreenSaverSettings.wallpaper.title) · \(ScreenSaverSettings.delayMinutes) min")
         case .sounds: return feedback.enabled ? String(localized: "On") : String(localized: "Off")
+        case .appearance:
+            return preferences.liquidGlass ? String(localized: "Liquid Glass") : String(localized: "Classic Material")
         case .apps:
             let count = services.filter { $0.kind != .settings && $0.kind != .addApp }.count
             return String(localized: "\(count) on Home · \(homeLayout.title)")
@@ -340,12 +385,14 @@ extension TVController {
 struct SettingsSheet: View {
     @ObservedObject var tv: TVController
     @ObservedObject private var updater: Updater
+    @ObservedObject private var appNetwork: AppNetwork
     @Environment(\.canvasSize) private var canvas
     @Namespace private var focusSpace
 
     init(tv: TVController) {
         _tv = ObservedObject(wrappedValue: tv)
         _updater = ObservedObject(wrappedValue: tv.updater)
+        _appNetwork = ObservedObject(wrappedValue: AppNetwork.shared)
     }
 
     var body: some View {
@@ -385,7 +432,10 @@ struct SettingsSheet: View {
         let row = rows[panel.row]
         var actions: [HintAction] = [.moveVertical("Choose")]
         let ok: LocalizedStringResource? = (row == .sleepMac && panel.confirmingSleep) ? "Confirm" : row.okVerb
-        if row.adjustsWithArrows, ok?.key == "Toggle" {
+        if row == .imageThemes {
+            actions.append(.moveHorizontal("Choose"))
+            actions.append(.select("Toggle"))
+        } else if row.adjustsWithArrows, ok?.key == "Toggle" {
             // ←→ and OK both flip the switch — show Toggle only.
             actions.append(.select("Toggle"))
         } else if row.adjustsWithArrows {
@@ -452,6 +502,8 @@ struct SettingsSheet: View {
                     wallpapers(focused: focused)
                 } else if row == .aerialCategory {
                     aerialCategories(focused: focused)
+                } else if row == .imageThemes {
+                    onlineThemeChoices(focused: focused)
                 } else {
                     let warning = row == .sleepMac && panel.confirmingSleep
                     self.row(focused: focused, warning: warning) {
@@ -488,6 +540,18 @@ struct SettingsSheet: View {
         case .arrangeApps:
             title("Arrange Apps")
             chevron
+        case .browseFolders:
+            title("Browse folders")
+            chevron
+        case .searchApps:
+            title("Search apps")
+            chevron
+        case .exportApps:
+            title("Export home screen")
+            chevron
+        case .importApps:
+            title("Import home screen")
+            chevron
         case .topShelfPreferences:
             title("Top Shelf")
             chevron
@@ -497,6 +561,19 @@ struct SettingsSheet: View {
         case .youtubeCasting:
             title("YouTube casting")
             SettingSwitch(on: tv.youtubeCastingEnabled)
+        case .appDNSOverHTTPS:
+            title("Cloudflare DNS (Mac TV only)")
+            if let error = appNetwork.errorMessage {
+                value(verbatim: error)
+            } else {
+                SettingSwitch(on: tv.preferences.appDNSOverHTTPS)
+            }
+        case .blockAds:
+            title("Block ads in websites")
+            SettingSwitch(on: tv.preferences.blockAds)
+        case .liquidGlass:
+            title("Apple TV Liquid Glass")
+            SettingSwitch(on: tv.preferences.liquidGlass)
         case .playbackCheck:
             title("Playback check")
             chevron
@@ -539,6 +616,9 @@ struct SettingsSheet: View {
         case .saverDelay:
             title("Start after")
             stepper(String(localized: "\(ScreenSaverSettings.delayMinutes) minutes"), active: tv.settings?.section.rows[panel.row] == .saverDelay)
+        case .imageThemes:
+            title("Image themes")
+            value("\(ScreenSaverSettings.onlineThemes.count) selected")
         case .saverClock:
             title("Show clock")
             SettingSwitch(on: ScreenSaverSettings.showClock)
@@ -689,6 +769,38 @@ struct SettingsSheet: View {
         }
         .animation(Motion.focus, value: chosen)
         .padding(.bottom, 10)
+    }
+
+    /// Several checked themes are mixed into one rotation; one checked theme keeps the slideshow focused.
+    private func onlineThemeChoices(focused: Bool) -> some View {
+        let selected = Set(ScreenSaverSettings.onlineThemes)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: 3)
+        return LazyVGrid(columns: columns, spacing: 14) {
+            ForEach(Array(OnlineImageTheme.allCases.enumerated()), id: \.element.id) { index, theme in
+                let included = selected.contains(theme)
+                let highlighted = focused && (tv.settings?.selectedThemeIndex ?? 0) == index
+                Button {
+                    tv.settings?.selectedThemeIndex = index
+                    ScreenSaverSettings.toggleOnlineTheme(theme)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: included ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 22, weight: .medium))
+                        Text(theme.title).font(.tv(.caption1)).lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: .infinity, minHeight: 68)
+                    .foregroundStyle(highlighted ? .black : .white)
+                    .background(
+                        highlighted ? Color.white : (included ? Color.white.opacity(0.16) : Color.white.opacity(0.06)),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .animation(Motion.focus, value: selected)
     }
 
     // MARK: Pieces

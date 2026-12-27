@@ -22,7 +22,7 @@ final class TVController: NSObject, ObservableObject {
 
     /// The status row's pills that take focus, left to right; the clock doesn't.
     enum StatusItem: Equatable {
-        case lid, controlCenter, profile
+        case lid, controlCenter, voiceAssistant, profile
     }
 
     // MARK: - Dedicated Coordinators
@@ -84,6 +84,8 @@ final class TVController: NSObject, ObservableObject {
     @Published var lastInputKind: InputKind = .keyboard
     /// Controller on-screen keyboard over the streaming player.
     @Published var onScreenKeyboard = OnScreenKeyboardState()
+    @Published var voiceAssistantListening = false
+    let localVoiceAssistant = LocalVoiceAssistant()
     /// Built-in web player has a focused text field (TypingProbe).
     var webTyping = false
 
@@ -468,6 +470,8 @@ final class TVController: NSObject, ObservableObject {
             return
         case .topShelfPreferences: handleTopShelfPreferences(command); return
         case .addApp: handleAdder(command); return
+        case .homeSearch: handleHomeSearch(command); return
+        case .folders: handleFolderBrowser(command); return
         case .pairing: handlePairing(command); return
         case .organizer: handleOrganizer(command); return
         case .settings: handleSettings(command); return
@@ -568,6 +572,12 @@ final class TVController: NSObject, ObservableObject {
             // Home always goes home, from any remote; leaving playback closes the keyboard too.
             // (A controller's Menu button closes just the keyboard first: `handleControllerMenu`.)
             goHome()
+            return
+        case .searchApps:
+            guard !screenLocked else { return }
+            if mode != .launcher || movies != nil { goHome() }
+            sheets.closeDismissible()
+            openHomeSearch()
             return
         case .activateBrowser:
             if playbackCoordinator.iinaOpen {
@@ -697,7 +707,7 @@ final class TVController: NSObject, ObservableObject {
         var opened = ["app": analyticsAppName(service)]
         if case .web = service.kind {
             // A fixed word for other browsers: bundle ids aren't sent.
-            let choice = browserPreferences.choice(for: profile.id)
+            let choice = browserPreferences.choice(for: profile.id, serviceID: service.id)
             if case .app = choice { opened["player"] = "other" } else { opened["player"] = choice.rawValue }
         }
         Analytics.send(.appOpened, opened)
@@ -939,8 +949,8 @@ final class TVController: NSObject, ObservableObject {
         if webTyping { return true }
         if let a = adder {
             switch a.tab {
-            case .website: return a.row == 1 || a.row == 2
-            case .macApp: return a.row == 1
+            case .website: return a.editingID == nil ? (a.row == 1 || a.row == 2) : (1...3).contains(a.row)
+            case .macApp: return a.editingID == nil ? a.row == 1 : (1...2).contains(a.row)
             case .suggested, .steam: return false
             }
         }
@@ -1111,8 +1121,11 @@ final class TVController: NSObject, ObservableObject {
         return players
     }
 
-    var websitePlayerName: String {
-        let choice = browserPreferences.choice(for: profile.id)
+    var websitePlayerName: String { websitePlayerName(for: nil) }
+
+    func websitePlayerName(for serviceID: String?) -> String {
+        let choice = serviceID.map { browserPreferences.choice(for: profile.id, serviceID: $0) }
+            ?? browserPreferences.choice(for: profile.id)
         if let player = websitePlayers.first(where: { $0.choice == choice }) { return player.name }
         // A browser that has since been removed: websites play in Mac TV.
         return choice == .brave ? "Brave" : String(localized: "Built-in")

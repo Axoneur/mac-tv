@@ -127,6 +127,7 @@ struct RootView: View {
             .allowsHitTesting(false)
         }
         .environment(\.colorScheme, .dark)
+        .environment(\.tvLiquidGlassEnabled, tv.preferences.liquidGlass)
         .background(Color.black.ignoresSafeArea())
         .animation(Motion.appear, value: tv.sheets.open)
         .animation(Motion.appear, value: tv.movies != nil)
@@ -158,6 +159,8 @@ struct ModalSheetRouter: View {
         case .organizer: AppOrganizerSheet(tv: tv)
         case .pairing: PairSheet(tv: tv)
         case .addApp: AddAppSheet(tv: tv)
+        case .homeSearch: HomeSearchSheet(tv: tv)
+        case .folders: FolderBrowserSheet(tv: tv)
         case .topShelfPreferences: TopShelfPreferencesSheet(tv: tv)
         case .playbackCheck: PlaybackCheckSheet(tv: tv)
         case .audioPicker: AudioPickerSheet(tv: tv)

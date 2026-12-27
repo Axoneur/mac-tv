@@ -10,23 +10,29 @@ struct AddAppSheet: View {
     var body: some View {
         let a = tv.adder ?? AppAdder()
         VStack(alignment: .leading, spacing: 26) {
-            Text("Add an app").font(.tv(.title3, emphasized: true))
+            Text(a.editingID == nil ? String(localized: "Add an app") : String(localized: "Edit tile"))
+                .font(.tv(.title3, emphasized: true))
 
-            HStack(spacing: 6) {
-                tab(String(localized: "Website"), .website, a)
-                tab(String(localized: "Suggested"), .suggested, a)
-                tab(String(localized: "Mac app"), .macApp, a)
-                if tv.adderTabs.contains(.steam) { tab("Steam", .steam, a) }
+            if a.editingID == nil {
+                HStack(spacing: 6) {
+                    tab(String(localized: "Website"), .website, a)
+                    tab(String(localized: "Suggested"), .suggested, a)
+                    tab(String(localized: "Mac app"), .macApp, a)
+                    if tv.adderTabs.contains(.steam) { tab("Steam", .steam, a) }
+                }
+                .padding(6)
+                .background(.white.opacity(a.row == 0 ? 0.22 : 0.08), in: Capsule())
+                .scaleEffect(a.row == 0 ? 1.03 : 1)
+                .animation(Motion.focus, value: a.tab)
+                .animation(Motion.focus, value: a.row)
             }
-            .padding(6)
-            .background(.white.opacity(a.row == 0 ? 0.22 : 0.08), in: Capsule())
-            .scaleEffect(a.row == 0 ? 1.03 : 1)
-            .animation(Motion.focus, value: a.tab)
-            .animation(Motion.focus, value: a.row)
 
-            if a.tab == .website {
+            if a.editingID != nil {
+                editor(a)
+            } else if a.tab == .website {
                 AdderField(label: String(localized: "Website"), text: a.address, placeholder: "e.g. crunchyroll.com", focused: a.row == 1) { set(row: 1) }
                 AdderField(label: String(localized: "Name (optional)"), text: a.name, placeholder: String(localized: "Taken from the website"), focused: a.row == 2) { set(row: 2) }
+                websitePreview(a)
                 ShelfButton(title: String(localized: "Add to Home Screen"), systemImage: "plus", focused: a.row == 3, glass: false) {
                     set(row: 3)
                     tv.submitAdder()
@@ -60,20 +66,99 @@ struct AddAppSheet: View {
         }
     }
 
+    @ViewBuilder
+    private func editor(_ a: AppAdder) -> some View {
+            let isWebsite = a.tab == .website
+            if isWebsite {
+                AdderField(label: String(localized: "Website"), text: a.address, placeholder: "https://example.com", focused: a.row == 1) { set(row: 1) }
+                AdderField(label: String(localized: "Name"), text: a.name, placeholder: "", focused: a.row == 2) { set(row: 2) }
+                AdderField(label: String(localized: "Folder"), text: a.folderName, placeholder: String(localized: "No folder"), focused: a.row == 3) { set(row: 3) }
+                Button {
+                    tv.handleAdder(.select)
+                } label: {
+                    HStack {
+                        Text("Open with")
+                        Spacer()
+                        Text(editorPlayerName(a.playerChoice))
+                        Image(systemName: "chevron.left.chevron.right")
+                    }
+                    .font(.tv(.body))
+                    .padding(.horizontal, 24)
+                    .frame(height: 58)
+                    .foregroundStyle(a.row == 4 ? .black : .white)
+                    .background(a.row == 4 ? Color.white : Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                }
+                .buttonStyle(.plain)
+                .onTapGesture { set(row: 4) }
+            } else {
+                AdderField(label: String(localized: "Name"), text: a.name, placeholder: "", focused: a.row == 1) { set(row: 1) }
+                AdderField(label: String(localized: "Folder"), text: a.folderName, placeholder: String(localized: "No folder"), focused: a.row == 2) { set(row: 2) }
+            }
+            HStack(spacing: 24) {
+                if let service = tv.services.first(where: { $0.id == a.editingID }) {
+                    AppTile(service: service, focused: false, tilt: .zero)
+                        .accessibilityLabel("Tile preview")
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    Button("Choose icon…") { tv.chooseCustomIcon(for: a.editingID ?? "") }
+                    Button("Use automatic icon") { tv.resetCustomIcon(for: a.editingID ?? "") }
+                }
+            }
+            ShelfButton(title: String(localized: "Save Changes"), systemImage: "checkmark", focused: a.row == (isWebsite ? 5 : 3), glass: false) {
+                set(row: isWebsite ? 5 : 3)
+                tv.handleAdder(.select)
+            }
+        }
+
+    private func editorPlayerName(_ raw: String) -> String {
+        if raw.isEmpty { return String(localized: "Profile default") }
+        return tv.websitePlayers.first(where: { $0.choice.rawValue == raw })?.name ?? String(localized: "Built-in")
+    }
+
+    @ViewBuilder
+    private func websitePreview(_ a: AppAdder) -> some View {
+            if let url = previewURL(a.address) {
+                let name = a.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? (url.host() ?? url.absoluteString) : a.name
+                let service = Service(id: "website-preview", name: name, kind: .web(url), accent: "#636366")
+                HStack(spacing: 18) {
+                    AppTile(service: service, focused: false, tilt: .zero)
+                        .scaleEffect(0.48, anchor: .leading)
+                        .frame(width: 140, height: 82)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Preview").font(.tv(.caption2, emphasized: true)).opacity(0.65)
+                        Text(name).font(.tv(.body, emphasized: true)).lineLimit(1)
+                        Text(url.absoluteString).font(.tv(.caption2)).opacity(0.6).lineLimit(1)
+                    }
+                }
+            }
+        }
+
+    private func previewURL(_ address: String) -> URL? {
+        var value = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !value.contains("://") { value = "https://" + value }
+        guard let url = URL(string: value), ["https", "http"].contains(url.scheme?.lowercased() ?? ""),
+              url.host() != nil else { return nil }
+        return url
+    }
+
     private func set(row: Int) {
         tv.adder?.row = row
     }
 
     private func footer(for a: AppAdder) -> String {
+        if a.editingID != nil {
+            return String(localized: "Edit the tile, choose its folder and save.")
+        }
         switch a.tab {
         case .suggested:
-            String(localized: "Select adds or removes.")
+            return String(localized: "Select adds or removes.")
         case .steam:
-            String(localized: "Select adds or removes. Games open through Steam; Mac TV returns when you quit.")
+            return String(localized: "Select adds or removes. Games open through Steam; Mac TV returns when you quit.")
         case .macApp:
-            String(localized: "Select adds or removes. Type to filter.")
+            return String(localized: "Select adds or removes. Type to filter.")
         case .website:
-            String(localized: "Type with the keyboard or the remote's typing box.")
+            return String(localized: "Type with the keyboard or the remote's typing box.")
         }
     }
 
@@ -83,6 +168,11 @@ struct AddAppSheet: View {
     }
 
     private func adderSelectVerb(_ a: AppAdder) -> LocalizedStringResource {
+        if a.editingID != nil {
+            if a.tab == .website, a.row == 4 { return "Change player" }
+            if (a.tab == .website && a.row == 5) || (a.tab == .macApp && a.row == 3) { return "Save" }
+            return "Select"
+        }
         switch a.tab {
         case .website:
             return a.row == 3 ? "Add" : "Select"

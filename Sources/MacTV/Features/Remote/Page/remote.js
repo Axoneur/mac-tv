@@ -825,6 +825,11 @@ $('#revoke-all').onclick = async () => {
 // Buttons
 document.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => send(b.dataset.a, {}, b.dataset.h || 'tick')));
 $('#browser-retry').onclick = () => send('retrybrowser', {}, 'tap').then(refresh);
+$('#open-search').onclick = async () => {
+  await send('searchapps', {}, 'tap');
+  $('#open-text').click();
+  setTimeout(() => $('#typed').focus(), 0);
+};
 let websiteOpening = false;
 $('#open-website').onsubmit = async e => {
   e.preventDefault();

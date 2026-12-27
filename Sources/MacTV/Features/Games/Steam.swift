@@ -226,7 +226,8 @@ enum SteamLibrary {
 
     private static func data(at address: String) async -> Data? {
         guard let url = URL(string: address),
-              let (data, response) = try? await URLSession.shared.data(from: url),
+              let session = try? await AppNetwork.shared.session(),
+              let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200, !data.isEmpty else { return nil }
         return data
     }

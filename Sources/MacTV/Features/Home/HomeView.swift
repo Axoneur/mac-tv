@@ -97,6 +97,20 @@ struct HomeView: View {
                     .contentShape(Circle())
                     .onTapGesture { tv.controlCenter == nil ? tv.activateStatus(.controlCenter) : (tv.controlCenter = nil) }
                     .tvGlassID("control-center", in: pills)
+                let voiceFocused = tv.focus == .status(.voiceAssistant)
+                Button {
+                    tv.activateStatus(.voiceAssistant)
+                } label: {
+                    Image(systemName: tv.voiceAssistantListening ? "waveform" : "mic.fill")
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(voiceFocused || tv.voiceAssistantListening ? .black : .white)
+                        .frame(width: 50, height: 50)
+                        .focusPlatter(Circle(), focused: voiceFocused || tv.voiceAssistantListening)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Voice Assistant")
+                .tvGlassID("voice-assistant", in: pills)
                 ClockPill().tvGlassID("clock", in: pills)
                 let profileFocused = tv.focus == .status(.profile)
                 ProfileAvatar(profile: tv.profile, size: 50)

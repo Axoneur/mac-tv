@@ -7,7 +7,7 @@ import SwiftUI
 @MainActor
 enum ScreenSaverSettings {
     enum Wallpaper: String, CaseIterable {
-        case aerials, topShelf, photos, colour
+        case aerials, topShelf, photos, colour, onlineImages
 
         var title: String {
             switch self {
@@ -15,6 +15,7 @@ enum ScreenSaverSettings {
             case .topShelf: String(localized: "Top Shelf")
             case .photos: String(localized: "Your Photos")
             case .colour: String(localized: "Drifting Colour")
+            case .onlineImages: String(localized: "Online Images")
             }
         }
     }
@@ -25,6 +26,22 @@ enum ScreenSaverSettings {
     static var aerialCategory: String? {
         get { Preferences.shared.saverAerialCategory }
         set { Preferences.shared.saverAerialCategory = newValue }
+    }
+    static var onlineThemes: [OnlineImageTheme] {
+        let stored = Set(Preferences.shared.onlineImageThemes.compactMap(OnlineImageTheme.init(rawValue:)))
+        let valid = OnlineImageTheme.allCases.filter { stored.contains($0) }
+        return valid.isEmpty ? OnlineImageTheme.allCases : valid
+    }
+
+    static func toggleOnlineTheme(_ theme: OnlineImageTheme) {
+        var selected = onlineThemes
+        if selected.contains(theme) {
+            guard selected.count > 1 else { return }
+            selected.removeAll { $0 == theme }
+        } else {
+            selected.append(theme)
+        }
+        Preferences.shared.onlineImageThemes = OnlineImageTheme.allCases.filter { selected.contains($0) }.map(\.rawValue)
     }
     /// The pictures the screen saver showing now plays, picked when it starts.
     static var playing: [URL] = []
@@ -107,6 +124,7 @@ enum ScreenSaverSettings {
         case .topShelf: folder = AppFolder.url.appendingPathComponent("Top Shelf", isDirectory: true)
         case .photos: folder = photosFolder
         case .aerials: return Aerials.films(in: aerialCategory)
+        case .onlineImages: return []
         case .colour: return []
         }
         let types: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "tiff"]
@@ -127,6 +145,8 @@ struct ScreenSaverBackdrop: View {
             AerialPlayer(films: pictures)
         case .topShelf, .photos:
             if pictures.isEmpty { DriftingColor() } else { Slideshow(files: pictures) }
+        case .onlineImages:
+            OnlineImageScreenSaver(themes: ScreenSaverSettings.onlineThemes)
         default:
             DriftingColor()
         }
@@ -164,6 +184,12 @@ struct WallpaperThumb: View {
         case .colour:
             LinearGradient(colors: [Color(hex: "#4338CA"), Color(hex: "#9D174D"), Color(hex: "#0E7490")],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .onlineImages:
+            LinearGradient(colors: [Color(hex: "#1E3A8A"), Color(hex: "#0E7490"), Color(hex: "#4338CA")],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            Image(systemName: "globe.americas.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(.white.opacity(0.72))
         }
     }
 

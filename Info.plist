@@ -45,6 +45,10 @@
 	<true/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Mac TV runs a remote control page for your phone and advertises YouTube DIAL casting over your Wi-Fi.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mac TV listens only when you activate the local voice assistant.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Mac TV uses on-device speech recognition for local voice commands.</string>
 	<key>TelemetryDeckAppID</key>
 	<string>C6E3D1C8-27C4-4431-B37C-ADBBA51AD8AF</string>
 </dict>

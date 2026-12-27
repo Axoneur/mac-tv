@@ -77,13 +77,13 @@ final class PlaybackCoordinator: NSObject, ObservableObject {
 
     func playWeb(_ service: Service, url: URL) {
         var notice = String(localized: "Home on your phone remote, or ⌘⇧H, comes back here")
-        switch tv?.browserPreferences.choice(for: tv?.profile.id ?? "") {
+        switch tv?.browserPreferences.choice(for: tv?.profile.id ?? "", serviceID: service.id) {
         case .brave:
             playInBrowser(BrowserChoice.braveBundleID, name: "Brave", service: service, url: url)
             return
         case .app(let bundleID):
             if NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil {
-                playInBrowser(bundleID, name: tv?.websitePlayerName ?? String(localized: "the browser"), service: service, url: url)
+                playInBrowser(bundleID, name: tv?.websitePlayerName(for: service.id) ?? String(localized: "the browser"), service: service, url: url)
                 return
             }
             notice = String(localized: "The chosen browser isn't installed, so Mac TV is playing \(service.name)")
@@ -106,7 +106,7 @@ final class PlaybackCoordinator: NSObject, ObservableObject {
         tv?.playerFailure = nil
         let web = makeWebView(for: service)
         webPages = [web]
-        web.load(URLRequest(url: url))
+        loadWebView(web, url: url)
         tv?.setMode(.player(service))
         tv?.beginLaunchCover(service)
         tv?.scheduleWebLaunchReveal()
@@ -191,6 +191,10 @@ final class PlaybackCoordinator: NSObject, ObservableObject {
             config.userContentController.add(self, name: handlerName)
             config.userContentController.addUserScript(
                 WKUserScript(source: tv.youtubeDialBridgeScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            if tv.preferences.blockAds {
+                config.userContentController.addUserScript(
+                    WKUserScript(source: YouTubeAdSkip.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            }
         }
         config.userContentController.addUserScript(
             WKUserScript(source: WebPlayback.script, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -212,6 +216,24 @@ final class PlaybackCoordinator: NSObject, ObservableObject {
         web.underPageBackgroundColor = .black
         web.isInspectable = true
         return web
+    }
+
+    private func loadWebView(_ web: WKWebView, url: URL) {
+        guard tv?.preferences.blockAds == true else {
+            web.load(URLRequest(url: url))
+            return
+        }
+        Task { @MainActor [weak self, weak web] in
+            guard let self, let web, self.webView === web else { return }
+            do {
+                try await WebContentBlocker.install(on: web)
+            } catch {
+                Log.app.error("Ad blocker unavailable: \(error.localizedDescription, privacy: .public)")
+                self.tv?.showToast(String(localized: "Ad blocker unavailable; opening the website without it."))
+            }
+            guard self.webView === web else { return }
+            web.load(URLRequest(url: url))
+        }
     }
 
     func runWebPlayback(_ action: String, in web: WKWebView, fallback: Key) {
@@ -404,6 +426,9 @@ final class PlaybackCoordinator: NSObject, ObservableObject {
         player.onFailure = { [weak self] _ in
             self?.closeMovie()
             self?.openElsewhere(movie)
+        }
+        player.onAudioProfileFailure = { [weak self] in
+            self?.tv?.showToast(String(localized: "Audio processing is unavailable for this track."))
         }
         var instant = Transaction()
         instant.disablesAnimations = true

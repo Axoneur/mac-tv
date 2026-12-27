@@ -13,6 +13,7 @@ enum RemoteCommand {
     case screenOff, screenOn, sleepMac
     case sleepTimer(minutes: Int)
     case controlCenter
+    case searchApps
     case nextControl, previousControl, activateBrowser, browserFullscreen, retryBrowser
     case setting(String, Bool)
     /// Game controller Y: opens the on-screen keyboard, or inserts Space while it's open.
@@ -51,6 +52,7 @@ enum RemoteCommand {
         case "sleep": self = .sleepMac
         case "sleeptimer": self = .sleepTimer(minutes: json["m"] as? Int ?? 0)
         case "controlcenter": self = .controlCenter
+        case "searchapps": self = .searchApps
         case "nextcontrol": self = .nextControl
         case "previouscontrol": self = .previousControl
         case "activatebrowser": self = .activateBrowser

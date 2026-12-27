@@ -18,7 +18,7 @@ enum HomeLayout: String, CaseIterable {
 // Focus on the home screen: the app grid, the Top Shelf and the status row.
 extension TVController {
     var statusItems: [StatusItem] {
-        (lidSleepOff ? [.lid] : []) + [.controlCenter, .profile]
+        (lidSleepOff ? [.lid] : []) + [.controlCenter, .voiceAssistant, .profile]
     }
 
     var homeLayout: HomeLayout {
@@ -115,6 +115,7 @@ extension TVController {
         switch item {
         case .lid: settings = SettingsPanel(section: .power, open: true, row: 1)
         case .controlCenter: openControlCenter()
+        case .voiceAssistant: toggleVoiceAssistant()
         case .profile: openProfiles()
         }
     }

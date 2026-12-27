@@ -26,6 +26,7 @@ struct AppRemovalTests {
             tv.handleOrganizer(.move(.right))
             tv.handleOrganizer(.move(.right))
             tv.handleOrganizer(.move(.right))
+            tv.handleOrganizer(.move(.right))
             #expect(tv.organizer?.action == .remove)
             tv.handleOrganizer(.selectDown)
             #expect(tv.isHoldingRemove)
@@ -121,7 +122,10 @@ struct AppRemovalTests {
             #expect(tv.organizer == nil)
 
             // Bulk restore (Settings / phone remote) is gone: Add App › Suggested toggles them back.
-            #expect(SettingsPanel.Section.apps.rows == [.addApp, .arrangeApps, .topShelfPreferences, .homeLayout, .macAppsFullScreen])
+            #expect(SettingsPanel.Section.apps.rows == [
+                .addApp, .arrangeApps, .browseFolders, .searchApps, .topShelfPreferences, .homeLayout,
+                .exportApps, .importApps, .macAppsFullScreen
+            ])
             #expect(tv.library.hiddenBuiltInCount == builtIn.count)
 
             tv.adder = AppAdder(tab: .suggested, row: 1, selected: 0)

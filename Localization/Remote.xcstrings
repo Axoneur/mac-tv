@@ -1098,6 +1098,9 @@
         }
       }
     },
+    "On iPhone, tap the keyboard microphone to dictate.": {
+      "extractionState": "manual"
+    },
     "Open Mac settings": {
       "extractionState": "manual",
       "localizations": {
@@ -1648,6 +1651,9 @@
         }
       }
     },
+    "Search apps": {
+      "extractionState": "manual"
+    },
     "Search apps on the Mac": {
       "extractionState": "manual",
       "localizations": {
@@ -1934,38 +1940,14 @@
         }
       }
     },
-    "Type on TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在电视上输入"
-          }
-        }
-      }
+    "Type or dictate on TV": {
+      "extractionState": "manual"
     },
-    "Type on the TV": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在电视上输入"
-          }
-        }
-      }
+    "Type or dictate on the TV": {
+      "extractionState": "manual"
     },
-    "Type on the TV…": {
-      "extractionState": "manual",
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在电视上输入…"
-          }
-        }
-      }
+    "Type or dictate on the TV…": {
+      "extractionState": "manual"
     },
     "Unpin {0}": {
       "extractionState": "manual",

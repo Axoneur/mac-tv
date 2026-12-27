@@ -17,11 +17,13 @@ protocol PlaybackEngine: AnyObject {
     var subtitleOptions: [MediaOption] { get }
     var selectedAudio: Int? { get }
     var selectedSubtitle: Int? { get }
+    var audioProfile: MovieAudioProfile { get }
     func start(at seconds: Double)
     func play()
     func pause()
     func seek(to seconds: Double)
     func selectAudio(_ index: Int)
+    func setAudioProfile(_ profile: MovieAudioProfile) -> Bool
     func selectSubtitle(_ index: Int?)
     /// Subtitle text to draw now, for engines that don't draw their own.
     func subtitle(at seconds: Double) -> String?
@@ -131,6 +133,7 @@ final class AVPlayback: NSObject, PlaybackEngine {
     private let playerLayer: AVPlayerLayer
     private let audible: AVMediaSelectionGroup?
     private let legible: AVMediaSelectionGroup?
+    private let audioTracks: [AVAssetTrack]
     /// Set once in init and removed in deinit; NotificationCenter is safe to use from any thread.
     nonisolated(unsafe) private var endObserver: NSObjectProtocol?
     var layer: CALayer { playerLayer }
@@ -140,22 +143,26 @@ final class AVPlayback: NSObject, PlaybackEngine {
     private(set) var selectedAudio: Int?
     private(set) var selectedSubtitle: Int?
     private(set) var ended = false
+    private(set) var audioProfile: MovieAudioProfile = .off
 
     static func open(_ url: URL) async -> Result<AVPlayback, PlaybackProblem> {
         let asset = AVURLAsset(url: url)
         guard (try? await asset.load(.isPlayable)) == true else { return .failure(.unsupported(url.pathExtension.uppercased())) }
         let duration = (try? await asset.load(.duration))?.seconds ?? 0
+        let audioTracks = ((try? await asset.load(.tracks)) ?? []).filter { $0.mediaType == .audio }
         let audible = try? await asset.loadMediaSelectionGroup(for: .audible)
         let legible = try? await asset.loadMediaSelectionGroup(for: .legible)
         return .success(AVPlayback(item: AVPlayerItem(asset: asset), duration: duration.isFinite ? duration : 0,
-                                   audible: audible, legible: legible))
+                                   audible: audible, legible: legible, audioTracks: audioTracks))
     }
 
-    private init(item: AVPlayerItem, duration: Double, audible: AVMediaSelectionGroup?, legible: AVMediaSelectionGroup?) {
+    private init(item: AVPlayerItem, duration: Double, audible: AVMediaSelectionGroup?, legible: AVMediaSelectionGroup?,
+                 audioTracks: [AVAssetTrack]) {
         player = AVPlayer(playerItem: item)
         playerLayer = AVPlayerLayer(player: player)
         self.duration = duration
         self.audible = audible
+        self.audioTracks = audioTracks
         // Forced-only tracks show on their own when needed; the menu offers full subtitles.
         let legibleOptions = legible?.options.filter { !$0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) } ?? []
         self.legible = legible
@@ -199,6 +206,32 @@ final class AVPlayback: NSObject, PlaybackEngine {
         guard let audible, audible.options.indices.contains(index) else { return }
         player.currentItem?.select(audible.options[index], in: audible)
         selectedAudio = index
+        if audioProfile != .off, !setAudioProfile(audioProfile) {
+            player.currentItem?.audioMix = nil
+            audioProfile = .off
+        }
+    }
+
+    func setAudioProfile(_ profile: MovieAudioProfile) -> Bool {
+        guard let item = player.currentItem else { return false }
+        guard profile != .off else {
+            item.audioMix = nil
+            audioProfile = .off
+            return true
+        }
+        guard let audible,
+              let option = item.currentMediaSelection.selectedMediaOption(in: audible),
+              let optionIndex = audible.options.firstIndex(of: option),
+              audioTracks.count == audible.options.count,
+              audioTracks.indices.contains(optionIndex),
+              let tap = MovieAudioTap.create(profile: profile) else { return false }
+        let parameters = AVMutableAudioMixInputParameters(track: audioTracks[optionIndex])
+        parameters.audioTapProcessor = tap
+        let mix = AVMutableAudioMix()
+        mix.inputParameters = [parameters]
+        item.audioMix = mix
+        audioProfile = profile
+        return true
     }
 
     func selectSubtitle(_ index: Int?) {
@@ -232,7 +265,9 @@ final class AVPlayback: NSObject, PlaybackEngine {
 final class MoviePlayer: ObservableObject {
     /// The audio and subtitle menu, opened by moving down.
     struct Menu: Equatable {
-        /// 0 audio, 1 subtitles.
+        enum Kind: Equatable { case tracks, profiles }
+        var kind: Kind = .tracks
+        /// Track menu: audio (when selectable), then subtitles.
         var column: Int
         var row: Int
     }
@@ -258,6 +293,7 @@ final class MoviePlayer: ObservableObject {
     var onEnd: (() -> Void)?
     var onFailure: ((String) -> Void)?
     var onClose: (() -> Void)?
+    var onAudioProfileFailure: (() -> Void)?
 
     init(movie: Movie, engine: PlaybackEngine) {
         self.movie = movie
@@ -273,7 +309,8 @@ final class MoviePlayer: ObservableObject {
     var audioOptions: [MediaOption] { engine.audioOptions }
     var subtitleOptions: [MediaOption] { engine.subtitleOptions + sidecars.map(\.option) }
     var selectedAudio: Int? { engine.selectedAudio }
-    var hasMenu: Bool { audioOptions.count > 1 || !subtitleOptions.isEmpty }
+    var audioProfile: MovieAudioProfile { engine.audioProfile }
+    var hasMenu: Bool { audioOptions.count > 1 || !subtitleOptions.isEmpty || !audioOptions.isEmpty }
 
     func start(at seconds: Double) {
         engine.start(at: seconds)
@@ -365,12 +402,19 @@ final class MoviePlayer: ObservableObject {
         }
     }
 
-    /// The menu's columns: audio (when there's a choice) and subtitles (Off first).
+    /// The menu's columns: audio tracks and subtitles, or audio processing profiles.
     var menuColumns: [[String]] {
+        if menu?.kind == .profiles { return [MovieAudioProfile.allCases.map(\.title)] }
         var columns: [[String]] = []
         if audioOptions.count > 1 { columns.append(audioOptions.map(\.title)) }
         columns.append([String(localized: "Off")] + subtitleOptions.map(\.title))
         return columns
+    }
+
+    var menuTitles: [String] {
+        menu?.kind == .profiles ? [String(localized: "Audio")]
+            : audioColumnShown ? [String(localized: "Audio"), String(localized: "Subtitles")]
+            : [String(localized: "Subtitles")]
     }
 
     private var audioColumnShown: Bool { audioOptions.count > 1 }
@@ -378,14 +422,26 @@ final class MoviePlayer: ObservableObject {
     /// Whether the open menu is on subtitles.
     var menuShowsSubtitles: Bool {
         guard let menu else { return false }
+        guard menu.kind == .tracks else { return false }
         return !audioColumnShown || menu.column == 1
     }
+
+    var menuShowsAudioTracks: Bool { menu?.kind == .tracks && audioColumnShown && menu?.column == 0 }
+    var menuShowsAudioProfiles: Bool { menu?.kind == .profiles }
 
     /// The subtitle or audio button: opens the menu on that column, or closes it.
     func toggleMenu(subtitles: Bool) {
         let column = subtitles && audioColumnShown ? 1 : 0
-        if menu?.column == column { menu = nil; showControls(); return }
+        if menu?.kind == .tracks, menu?.column == column { menu = nil; showControls(); return }
         menu = Menu(column: column, row: selectedRow(in: column))
+        showControls()
+    }
+
+    func toggleAudioProfileMenu() {
+        guard !audioOptions.isEmpty else { return }
+        if menu?.kind == .profiles { menu = nil; showControls(); return }
+        let selected = MovieAudioProfile.allCases.firstIndex(of: audioProfile) ?? 0
+        menu = Menu(kind: .profiles, column: 0, row: selected)
         showControls()
     }
 
@@ -397,6 +453,10 @@ final class MoviePlayer: ObservableObject {
 
     func openMenu() {
         guard hasMenu else { showControls(); return }
+        if audioOptions.count == 1, subtitleOptions.isEmpty {
+            toggleAudioProfileMenu()
+            return
+        }
         let column = 0
         menu = Menu(column: column, row: selectedRow(in: column))
         showControls()
@@ -404,6 +464,9 @@ final class MoviePlayer: ObservableObject {
 
     /// The ticked row in a menu column.
     func selectedRow(in column: Int) -> Int {
+        if menu?.kind == .profiles {
+            return MovieAudioProfile.allCases.firstIndex(of: audioProfile) ?? 0
+        }
         if audioColumnShown && column == 0 { return selectedAudio ?? 0 }
         return selectedSubtitle.map { $0 + 1 } ?? 0
     }
@@ -426,6 +489,15 @@ final class MoviePlayer: ObservableObject {
 
     func chooseInMenu() {
         guard let menu else { return }
+        if menu.kind == .profiles {
+            let profiles = MovieAudioProfile.allCases
+            guard profiles.indices.contains(menu.row) else { return }
+            if !engine.setAudioProfile(profiles[menu.row]) { onAudioProfileFailure?() }
+            self.menu = nil
+            objectWillChange.send()
+            showControls()
+            return
+        }
         if audioColumnShown && menu.column == 0 {
             engine.selectAudio(menu.row)
         } else {

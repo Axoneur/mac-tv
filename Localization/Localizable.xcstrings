@@ -249,6 +249,16 @@
         }
       }
     },
+    "%lld selected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选择 %lld 个"
+          }
+        }
+      }
+    },
     "%lld%%": {
       "shouldTranslate": false
     },
@@ -262,12 +272,32 @@
         }
       }
     },
+    "Abstract and color": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抽象与色彩"
+          }
+        }
+      }
+    },
     "Accessibility": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "无障碍"
+          }
+        }
+      }
+    },
+    "Ad blocker unavailable; opening the website without it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "广告拦截器不可用；将不启用拦截直接打开网站。"
           }
         }
       }
@@ -482,6 +512,50 @@
         }
       }
     },
+    "Allow microphone access in System Settings to use voice commands.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "请在“系统设置”中允许访问麦克风，以使用语音命令。" }
+        }
+      }
+    },
+    "Allow speech recognition in System Settings to use voice commands.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "请在“系统设置”中允许语音识别，以使用语音命令。" }
+        }
+      }
+    },
+    "Animals": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动物"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观"
+          }
+        }
+      }
+    },
+    "Apple TV Liquid Glass": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple TV 液态玻璃"
+          }
+        }
+      }
+    },
     "Apply": {
       "localizations": {
         "zh-Hans": {
@@ -513,12 +587,32 @@
         }
       }
     },
+    "Architecture and cities": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建筑与城市"
+          }
+        }
+      }
+    },
     "Arrange Apps": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "整理 App"
+          }
+        }
+      }
+    },
+    "Art and illustration": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "艺术与插画"
           }
         }
       }
@@ -550,6 +644,13 @@
             "state": "translated",
             "value": "音频输出"
           }
+        }
+      }
+    },
+    "Audio processing is unavailable for this track.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "此音轨不支持音频处理。" }
         }
       }
     },
@@ -619,6 +720,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "电池电量低：合上盖子会让 Mac 再次进入睡眠。"
+          }
+        }
+      }
+    },
+    "Block ads in websites": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拦截网站广告"
+          }
+        }
+      }
+    },
+    "Browse folders": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浏览文件夹"
           }
         }
       }
@@ -709,6 +830,16 @@
         }
       }
     },
+    "Change player": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改播放器"
+          }
+        }
+      }
+    },
     "Change things later": {
       "localizations": {
         "zh-Hans": {
@@ -759,6 +890,13 @@
         }
       }
     },
+    "Checking voice permissions…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "正在检查语音权限…" }
+        }
+      }
+    },
     "Checking…": {
       "localizations": {
         "zh-Hans": {
@@ -786,6 +924,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "选取其他文件夹…"
+          }
+        }
+      }
+    },
+    "Choose Apple TV Liquid Glass or a classic frosted-material look.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 Apple TV 液态玻璃或经典磨砂材质外观。"
           }
         }
       }
@@ -950,6 +1098,16 @@
         }
       }
     },
+    "Choose icon…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择图标…"
+          }
+        }
+      }
+    },
     "Choose where sound plays from this Mac. Connect AirPods in System Settings › Bluetooth.": {
       "localizations": {
         "zh-Hans": {
@@ -970,6 +1128,16 @@
         }
       }
     },
+    "Classic Material": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "经典磨砂材质"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "zh-Hans": {
@@ -986,6 +1154,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "合上盖子会让 Mac 进入睡眠。"
+          }
+        }
+      }
+    },
+    "Cloudflare DNS (Mac TV only)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloudflare DNS（仅 Mac TV）"
+          }
+        }
+      }
+    },
+    "Cloudflare DNS lookup failed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloudflare DNS 查询失败。"
+          }
+        }
+      }
+    },
+    "Cloudflare DNS returned no usable address.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloudflare DNS 未返回可用地址。"
           }
         }
       }
@@ -1290,6 +1488,13 @@
         }
       }
     },
+    "Could not start voice input: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "无法启动语音输入：%@" }
+        }
+      }
+    },
     "Couldn't add that. Check the address.": {
       "localizations": {
         "zh-Hans": {
@@ -1336,6 +1541,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法下载更新。"
+          }
+        }
+      }
+    },
+    "Couldn't export the home screen: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导出主屏幕：%@"
+          }
+        }
+      }
+    },
+    "Couldn't import that home screen: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法导入此主屏幕：%@"
+          }
+        }
+      }
+    },
+    "Couldn't load online images. Check your internet connection.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法加载在线图片。请检查网络连接。"
           }
         }
       }
@@ -1440,6 +1675,26 @@
         }
       }
     },
+    "Couldn't save that folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存此文件夹。"
+          }
+        }
+      }
+    },
+    "Couldn't save this tile.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存此磁贴。"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "zh-Hans": {
@@ -1456,6 +1711,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "创建用户"
+          }
+        }
+      }
+    },
+    "Create a folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建文件夹"
+          }
+        }
+      }
+    },
+    "Create folder…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建文件夹…"
+          }
+        }
+      }
+    },
+    "Creator not listed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未注明创作者"
           }
         }
       }
@@ -1507,6 +1792,13 @@
             "state": "translated",
             "value": "设备控制和数据访问"
           }
+        }
+      }
+    },
+    "Dialogue Clarity": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "对白增强" }
         }
       }
     },
@@ -1621,6 +1913,26 @@
         }
       }
     },
+    "Edit the tile, choose its folder and save.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑磁贴，选择文件夹并保存。"
+          }
+        }
+      }
+    },
+    "Edit tile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑磁贴"
+          }
+        }
+      }
+    },
     "Enter Full Screen": {
       "localizations": {
         "zh-Hans": {
@@ -1647,6 +1959,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "请输入 YouTube 视频链接或 11 位视频 ID。"
+          }
+        }
+      }
+    },
+    "Enter a name for this tile.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入磁贴名称。"
           }
         }
       }
@@ -1701,6 +2023,16 @@
         }
       }
     },
+    "Export home screen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出主屏幕"
+          }
+        }
+      }
+    },
     "Favourite": {
       "localizations": {
         "zh-Hans": {
@@ -1737,6 +2069,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "选中输入框后即可使用屏幕键盘"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹"
+          }
+        }
+      }
+    },
+    "Folder for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹：%@"
+          }
+        }
+      }
+    },
+    "Folder name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件夹名称"
           }
         }
       }
@@ -1829,6 +2191,13 @@
             "state": "translated",
             "value": "访客，24 小时"
           }
+        }
+      }
+    },
+    "Heard: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "已识别：%@" }
         }
       }
     },
@@ -1942,6 +2311,26 @@
         }
       }
     },
+    "Home screen exported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕已导出。"
+          }
+        }
+      }
+    },
+    "Home screen imported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主屏幕已导入。"
+          }
+        }
+      }
+    },
     "IINA closed before playback finished. Open the movie again.": {
       "localizations": {
         "zh-Hans": {
@@ -2032,12 +2421,42 @@
         }
       }
     },
+    "Image by %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 %@ 创作"
+          }
+        }
+      }
+    },
+    "Image themes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片主题"
+          }
+        }
+      }
+    },
     "Immediate": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "立即"
+          }
+        }
+      }
+    },
+    "Import home screen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入主屏幕"
           }
         }
       }
@@ -2184,6 +2603,23 @@
         }
       }
     },
+    "Liquid Glass": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "液态玻璃"
+          }
+        }
+      }
+    },
+    "Listening…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "正在聆听…" }
+        }
+      }
+    },
     "Lock Screen password": {
       "localizations": {
         "zh-Hans": {
@@ -2270,6 +2706,16 @@
         }
       }
     },
+    "Mac TV couldn't start its local DNS proxy.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac TV 无法启动本地 DNS 代理。"
+          }
+        }
+      }
+    },
     "Mac TV is free and open source.": {
       "localizations": {
         "zh-Hans": {
@@ -2316,6 +2762,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac TV 的浏览器窗口已不再打开。"
+          }
+        }
+      }
+    },
+    "Mac TV's local DNS proxy stopped.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac TV 的本地 DNS 代理已停止。"
           }
         }
       }
@@ -2480,6 +2936,16 @@
         }
       }
     },
+    "Nature and landscapes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自然与风景"
+          }
+        }
+      }
+    },
     "Navigation Sounds": {
       "localizations": {
         "zh-Hans": {
@@ -2510,6 +2976,13 @@
         }
       }
     },
+    "Night Mode": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "夜间模式" }
+        }
+      }
+    },
     "No Steam games installed yet. Install some in Steam and they'll show up here.": {
       "localizations": {
         "zh-Hans": {
@@ -2527,6 +3000,13 @@
             "state": "translated",
             "value": "%@ 没有响应"
           }
+        }
+      }
+    },
+    "No app named %@ is on the Home screen.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "主屏幕上没有名为 %@ 的应用。" }
         }
       }
     },
@@ -2570,6 +3050,26 @@
         }
       }
     },
+    "No folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无文件夹"
+          }
+        }
+      }
+    },
+    "No folders yet. Create one in Arrange Apps.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚无文件夹。请在“整理 App”中创建。"
+          }
+        }
+      }
+    },
     "No icon": {
       "localizations": {
         "zh-Hans": {
@@ -2577,6 +3077,23 @@
             "state": "translated",
             "value": "无图标"
           }
+        }
+      }
+    },
+    "No matching apps.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的 App。"
+          }
+        }
+      }
+    },
+    "No microphone input is available.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "没有可用的麦克风输入。" }
         }
       }
     },
@@ -2650,6 +3167,16 @@
         }
       }
     },
+    "Oceans and underwater": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海洋与水下世界"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "zh-Hans": {
@@ -2690,12 +3217,39 @@
         }
       }
     },
+    "On-device speech recognition is unavailable for this language.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "此语言不支持设备端语音识别。" }
+        }
+      }
+    },
     "On-screen keyboard": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "屏幕键盘"
+          }
+        }
+      }
+    },
+    "Online Images": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线图片"
+          }
+        }
+      }
+    },
+    "Online images · every 10 minutes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线图片 · 每 10 分钟更换"
           }
         }
       }
@@ -2786,6 +3340,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入时打开（或按下 Y）"
+          }
+        }
+      }
+    },
+    "Open with": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开方式"
           }
         }
       }
@@ -3081,6 +3645,16 @@
         }
       }
     },
+    "Profile default": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户默认设置"
+          }
+        }
+      }
+    },
     "Profiles": {
       "localizations": {
         "zh-Hans": {
@@ -3211,6 +3785,26 @@
         }
       }
     },
+    "Replace": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换"
+          }
+        }
+      }
+    },
+    "Replace this profile's home screen?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要替换此用户的主屏幕吗？"
+          }
+        }
+      }
+    },
     "Report a Bug…": {
       "localizations": {
         "zh-Hans": {
@@ -3291,6 +3885,36 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "Save Changes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存更改"
+          }
+        }
+      }
+    },
+    "Saved %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存 %@。"
+          }
+        }
+      }
+    },
     "Scan a code with your phone's camera. It opens a remote in the browser, with nothing to install. Add it to your home screen to keep it handy.": {
       "localizations": {
         "zh-Hans": {
@@ -3321,6 +3945,16 @@
         }
       }
     },
+    "Science and technology": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "科学与技术"
+          }
+        }
+      }
+    },
     "Screen Saver": {
       "localizations": {
         "zh-Hans": {
@@ -3338,6 +3972,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "滚动"
+          }
+        }
+      }
+    },
+    "Search apps": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索 App"
           }
         }
       }
@@ -3862,6 +4506,16 @@
         }
       }
     },
+    "Space and astronomy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太空与天文学"
+          }
+        }
+      }
+    },
     "Speakers": {
       "localizations": {
         "zh-Hans": {
@@ -3918,6 +4572,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "以全屏幕启动"
+          }
+        }
+      }
+    },
+    "Start typing to find an app or website.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始输入以查找 App 或网站。"
           }
         }
       }
@@ -4072,6 +4736,26 @@
         }
       }
     },
+    "That image couldn't be opened.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开该图像。"
+          }
+        }
+      }
+    },
+    "That image couldn't be used as an icon.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将该图像用作图标。"
+          }
+        }
+      }
+    },
     "That website player isn't installed on this Mac.": {
       "localizations": {
         "zh-Hans": {
@@ -4138,6 +4822,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "绿色按钮或 ⌃⌘F 可切换到全屏幕。"
+          }
+        }
+      }
+    },
+    "The hostname is invalid.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机名无效。"
           }
         }
       }
@@ -4342,6 +5036,36 @@
         }
       }
     },
+    "This folder is empty.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件夹为空。"
+          }
+        }
+      }
+    },
+    "This replaces its app list, order, folders and favourites.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此操作将替换其 App 列表、顺序、文件夹和收藏项。"
+          }
+        }
+      }
+    },
+    "Tile preview": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁贴预览"
+          }
+        }
+      }
+    },
     "Toggle": {
       "localizations": {
         "zh-Hans": {
@@ -4383,6 +5107,16 @@
         }
       }
     },
+    "Travel and places": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旅行与地点"
+          }
+        }
+      }
+    },
     "Try Again": {
       "localizations": {
         "zh-Hans": {
@@ -4390,6 +5124,13 @@
             "state": "translated",
             "value": "重试"
           }
+        }
+      }
+    },
+    "Try: open an app, search apps, change volume, or go home.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "试试：打开应用、搜索应用、调整音量或返回主屏幕。" }
         }
       }
     },
@@ -4634,6 +5375,16 @@
         }
       }
     },
+    "Use automatic icon": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用自动图标"
+          }
+        }
+      }
+    },
     "Use the server's IP address, or https://": {
       "localizations": {
         "zh-Hans": {
@@ -4721,6 +5472,34 @@
             "state": "translated",
             "value": "显示"
           }
+        }
+      }
+    },
+    "Voice Assistant": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "语音助手" }
+        }
+      }
+    },
+    "Voice input stopped.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "语音输入已停止。" }
+        }
+      }
+    },
+    "Voice input timed out. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "语音输入超时，请重试。" }
+        }
+      }
+    },
+    "Voice recognition failed: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": { "state": "translated", "value": "语音识别失败：%@" }
         }
       }
     },
@@ -4820,6 +5599,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁在观看？"
+          }
+        }
+      }
+    },
+    "Wikimedia Commons": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "维基共享资源"
           }
         }
       }
@@ -5004,6 +5793,9 @@
           }
         }
       }
+    },
+    "·": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

@@ -58,7 +58,7 @@ import Testing
             #expect(tv.organizer != nil)
             tv.handleOrganizer(.back)
             #expect(tv.settings?.section == .apps && tv.settings?.row == 1)
-            tv.settings?.row = 2
+            tv.settings?.row = try #require(SettingsPanel.Section.apps.rows.firstIndex(of: .topShelfPreferences))
             tv.handleSettings(.select)
             #expect(tv.topShelfPreferences != nil)
             tv.handleTopShelfPreferences(.back)

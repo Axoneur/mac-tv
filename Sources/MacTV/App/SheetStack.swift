@@ -8,7 +8,7 @@ import Foundation
 struct SheetStack {
     /// Bottom to top.
     enum Layer: Int, CaseIterable, Comparable {
-        case controlCenter, settings, organizer, pairing, addApp, topShelfPreferences, playbackCheck, audioPicker
+        case controlCenter, settings, organizer, pairing, addApp, homeSearch, folders, topShelfPreferences, playbackCheck, audioPicker
         case profilePicker, setup
 
         static func < (lhs: Layer, rhs: Layer) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -25,6 +25,8 @@ struct SheetStack {
             case .organizer: "arrange-apps"
             case .pairing: "pairing"
             case .addApp: "add-app"
+            case .homeSearch: "home-search"
+            case .folders: "folders"
             case .topShelfPreferences: "top-shelf"
             case .playbackCheck: "playback-check"
             case .audioPicker: "audio-picker"
@@ -40,6 +42,8 @@ struct SheetStack {
     var organizer: AppOrganizer?
     var pairing = false
     var adder: AppAdder?
+    var homeSearch: HomeSearch?
+    var folderBrowser: FolderBrowser?
     var topShelfPreferences: TopShelfPreferencesPanel?
     var playbackCheck: PlaybackDiagnostics?
     var audioPicker: AudioPickerPanel?
@@ -55,6 +59,8 @@ struct SheetStack {
         case .organizer: organizer != nil
         case .pairing: pairing
         case .addApp: adder != nil
+        case .homeSearch: homeSearch != nil
+        case .folders: folderBrowser != nil
         case .topShelfPreferences: topShelfPreferences != nil
         case .playbackCheck: playbackCheck != nil
         case .audioPicker: audioPicker != nil
@@ -76,6 +82,8 @@ struct SheetStack {
         case .organizer: organizer = nil
         case .pairing: pairing = false
         case .addApp: adder = nil
+        case .homeSearch: homeSearch = nil
+        case .folders: folderBrowser = nil
         case .topShelfPreferences: topShelfPreferences = nil
         case .playbackCheck: playbackCheck = nil
         case .audioPicker: audioPicker = nil
@@ -111,6 +119,14 @@ extension TVController {
     var adder: AppAdder? {
         get { sheets.adder }
         set { sheets.adder = newValue }
+    }
+    var homeSearch: HomeSearch? {
+        get { sheets.homeSearch }
+        set { sheets.homeSearch = newValue }
+    }
+    var folderBrowser: FolderBrowser? {
+        get { sheets.folderBrowser }
+        set { sheets.folderBrowser = newValue }
     }
     var topShelfPreferences: TopShelfPreferencesPanel? {
         get { sheets.topShelfPreferences }

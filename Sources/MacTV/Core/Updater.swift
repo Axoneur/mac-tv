@@ -117,32 +117,37 @@ final class Updater: ObservableObject {
         state = .checking
         var request = URLRequest(url: Self.latestRelease, timeoutInterval: 20)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        URLSession.shared.dataTask(with: request) { [weak self] data, _, error in
-            let release = data.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            Task { @MainActor in
-                guard let shared = self else { return }
-                guard let release, let tag = release["tag_name"] as? String else {
-                    shared.state = .failed(error == nil ? String(localized: "Couldn't read the latest release.") : String(localized: "Couldn't reach GitHub."))
+        Task { @MainActor [weak self] in
+            do {
+                let session = try await AppNetwork.shared.session()
+                let (data, response) = try await session.data(for: request)
+                guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) == true,
+                      let release = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                      let tag = release["tag_name"] as? String else {
+                    self?.state = .failed(String(localized: "Couldn't read the latest release."))
                     return
                 }
+                guard let self else { return }
                 let version = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
                 let assets = release["assets"] as? [[String: Any]] ?? []
-                guard Self.isNewer(version, than: Self.currentVersion) else { shared.state = .upToDate; return }
+                guard Self.isNewer(version, than: Self.currentVersion) else { self.state = .upToDate; return }
                 guard let link = assets.lazy.compactMap({ $0["browser_download_url"] as? String })
                         .first(where: { $0.hasSuffix(".dmg") }),
                       let url = URL(string: link), url.scheme == "https" else {
-                    shared.state = .upToDate
+                    self.state = .upToDate
                     return
                 }
-                shared.state = .available(version: version, download: url)
-                if shared.automatic { shared.install(from: url, now: false) }
+                self.state = .available(version: version, download: url)
+                if self.automatic { self.install(from: url, now: false) }
                 let noticed = UserDefaults.standard.string(forKey: "updateNoticeShown")
                 if noticed != version {
                     UserDefaults.standard.set(version, forKey: "updateNoticeShown")
-                    shared.onAvailable?(version)
+                    self.onAvailable?(version)
                 }
+            } catch {
+                self?.state = .failed(String(localized: "Couldn't reach GitHub."))
             }
-        }.resume()
+        }
     }
 
     /// Dotted version comparison: 0.10 is newer than 0.9, and 0.12 than 0.11.1.
@@ -171,43 +176,51 @@ final class Updater: ObservableObject {
             return
         }
         state = .downloading(0)
-        let task = URLSession.shared.downloadTask(with: url) { [weak self] file, response, error in
-            let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
-            // The downloaded file is removed when this returns, so move it somewhere of our own first.
-            var kept: URL?
-            if let file, ok {
-                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MacTV-update-\(UUID().uuidString)")
-                let target = folder.appendingPathComponent("update.dmg")
-                kept = Log.updates.attempt("Keeping the download") {
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    try FileManager.default.moveItem(at: file, to: target)
-                    return target
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                let session = try await AppNetwork.shared.session()
+                let task = session.downloadTask(with: url) { [weak self] file, response, error in
+                    let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+                    // The downloaded file is removed when this returns, so move it somewhere of our own first.
+                    var kept: URL?
+                    if let file, ok {
+                        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("MacTV-update-\(UUID().uuidString)")
+                        let target = folder.appendingPathComponent("update.dmg")
+                        kept = Log.updates.attempt("Keeping the download") {
+                            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                            try FileManager.default.moveItem(at: file, to: target)
+                            return target
+                        }
+                    }
+                    Task { @MainActor in
+                        guard let self else { return }
+                        self.progress = nil
+                        guard let kept else {
+                            self.state = .failed(error == nil ? String(localized: "The download didn't finish.") : String(localized: "Couldn't download the update."))
+                            return
+                        }
+                        if now {
+                            self.state = .installing
+                            self.installDiskImage(kept)
+                        } else {
+                            self.state = .ready(version: version, image: kept)
+                            self.installIfIdle()
+                        }
+                    }
                 }
-            }
-            Task { @MainActor in
-                guard let self else { return }
-                self.progress = nil
-                guard let kept else {
-                    self.state = .failed(error == nil ? String(localized: "The download didn't finish.") : String(localized: "Couldn't download the update."))
-                    return
+                progress = task.progress.observe(\.fractionCompleted) { [weak self] progress, _ in
+                    let fraction = progress.fractionCompleted
+                    Task { @MainActor in
+                        if let self, case .downloading = self.state { self.state = .downloading(fraction) }
+                    }
                 }
-                if now {
-                    self.state = .installing
-                    self.installDiskImage(kept)
-                } else {
-                    self.state = .ready(version: version, image: kept)
-                    self.installIfIdle()
-                }
+                download = task
+                task.resume()
+            } catch {
+                state = .failed(String(localized: "Couldn't download the update."))
             }
         }
-        progress = task.progress.observe(\.fractionCompleted) { [weak self] progress, _ in
-            let fraction = progress.fractionCompleted
-            Task { @MainActor in
-                if let self, case .downloading = self.state { self.state = .downloading(fraction) }
-            }
-        }
-        download = task
-        task.resume()
     }
 
     /// Mounts the disk image, checks the app inside, swaps it in and relaunches. The slow parts run off the main thread.

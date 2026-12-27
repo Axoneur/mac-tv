@@ -319,7 +319,8 @@ final class MovieLibrary: ObservableObject {
 
     private nonisolated static func findPoster(for movie: Movie) async -> Data? {
         if movie.episode == nil, let art = await appleArtwork(title: movie.title, year: movie.year),
-           let (data, response) = try? await URLSession.shared.data(from: art),
+           let session = try? await AppNetwork.shared.session(),
+           let (data, response) = try? await session.data(from: art),
            (response as? HTTPURLResponse)?.statusCode == 200 {
             return data
         }
@@ -340,7 +341,8 @@ final class MovieLibrary: ObservableObject {
         let region = Locale.current.region?.identifier.lowercased() ?? "us"
         for country in Set([region, "us"]) {
             guard let url = URL(string: "https://itunes.apple.com/search?term=\(term)&country=\(country)&limit=25"),
-                  let (data, _) = try? await URLSession.shared.data(from: url),
+                  let session = try? await AppNetwork.shared.session(),
+                  let (data, _) = try? await session.data(from: url),
                   let results = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["results"] as? [[String: Any]]
             else { continue }
             let films = results.filter { $0["kind"] as? String == "feature-movie" && simplified($0["trackName"] as? String ?? "") == wanted }

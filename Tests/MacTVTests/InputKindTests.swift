@@ -37,8 +37,19 @@ struct InputHintBehaviourTests {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let folder = root.appendingPathComponent("work/tests/hints-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let tv = TVController(library: AppLibrary(folder: folder))
+        let suite = "MacTV.InputHintBehaviourTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let preferences = Preferences(defaults: defaults)
+        preferences.navigationSounds = false
+        let feedback = Feedback(preferences: preferences)
+        let tv = TVController(
+            library: AppLibrary(folder: folder),
+            services: AppServices(preferences: preferences, feedback: feedback)
+        )
         _ = NSApplication.shared
         // In Settings, arrows only move its focus.
         tv.settings = SettingsPanel()

@@ -34,6 +34,16 @@ import WebKit
         #expect(again.startFullScreen && again.macAppsFullScreen)
     }
 
+    @Test func liquidGlassThemeDefaultsOnAndIsKept() throws {
+        let suite = "liquid-glass-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.liquidGlass)
+        preferences.liquidGlass = false
+        #expect(!Preferences(defaults: defaults).liquidGlass)
+    }
+
     /// A script app that opens something and quits doesn't bring Mac TV back over it.
     @Test func quickAppsCountAsLaunchers() {
         let opened = Date()

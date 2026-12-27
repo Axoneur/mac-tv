@@ -11,7 +11,10 @@ struct AppAdder: Equatable {
     var row = 1
     var address = ""
     var name = ""
+    var folderName = ""
     var query = ""
+    var editingID: String?
+    var playerChoice = ""
     /// The highlighted app in the Suggested, Mac app, or Steam list.
     var selected = 0
     var message: String?
@@ -152,10 +155,16 @@ extension TVController {
     }
 
     private var adderLastRow: Int {
+        if let id = adder?.editingID {
+            return services.first(where: { $0.id == id }).map {
+                if case .web = $0.kind { return 5 }
+                return 3
+            } ?? 3
+        }
         switch adder?.tab {
-        case .website: 3
-        case .macApp: 2
-        case .suggested, .steam, .none: 1
+        case .website: return 3
+        case .macApp: return 2
+        case .suggested, .steam, .none: return 1
         }
     }
 
@@ -215,6 +224,11 @@ extension TVController {
             adder = nil
             return
         case .seek(let forward):
+            if a.editingID != nil {
+                if a.row == 4 { stepEditorPlayer(&a, forward: forward) }
+                adder = a
+                return
+            }
             // Shoulders always change the segment, even when focus is in a field below.
             let step = forward ? 1 : tabs.count - 1
             a.tab = tabs[(tabIndex + step) % tabs.count]
@@ -222,6 +236,11 @@ extension TVController {
             a.selected = a.tab == .suggested ? firstFocusableSuggestionRow() : 0
             a.row = min(a.row, Self.lastRow(for: a.tab))
         case .move(let direction) where direction == .left || direction == .right:
+            if a.editingID != nil {
+                if a.row == 4 { stepEditorPlayer(&a, forward: direction == .right) }
+                adder = a
+                return
+            }
             if a.row == 0 {
                 let step = direction == .right ? 1 : tabs.count - 1
                 a.tab = tabs[(tabIndex + step) % tabs.count]
@@ -229,6 +248,11 @@ extension TVController {
                 a.selected = a.tab == .suggested ? firstFocusableSuggestionRow() : 0
             }
         case .move(.up):
+            if a.editingID != nil {
+                a.row = max(1, a.row - 1)
+                adder = a
+                return
+            }
             let inList = (a.tab == .macApp && a.row == 2)
                 || ((a.tab == .steam || a.tab == .suggested) && a.row == 1)
             if a.tab == .suggested, a.row == 1 {
@@ -244,6 +268,11 @@ extension TVController {
                 a.row = max(0, a.row - 1)
             }
         case .move(.down):
+            if a.editingID != nil {
+                a.row = min(lastRow, a.row + 1)
+                adder = a
+                return
+            }
             if a.tab == .macApp, a.row == 2 {
                 a.selected = min(a.selected + 1, max(adderMatches.count - 1, 0))
             } else if a.tab == .steam, a.row == 1 {
@@ -263,6 +292,19 @@ extension TVController {
             // Text field: A opens the on-screen keyboard; else normal select.
             if openKeyboardFromControllerSelect() { return }
             adder = a
+            if a.editingID != nil {
+                let isWebsite = a.tab == .website
+                if isWebsite, a.row == 4 {
+                    stepEditorPlayer(&a, forward: true)
+                    adder = a
+                    return
+                }
+                if (isWebsite && a.row == 5) || (!isWebsite && a.row == 3) {
+                    saveEditedTile()
+                    return
+                }
+                return
+            }
             switch (a.tab, a.row) {
             case (_, 0):
                 a.tab = tabs[(tabIndex + 1) % tabs.count]
@@ -277,20 +319,45 @@ extension TVController {
             }
         case .text(let text):
             let typed = text.replacingOccurrences(of: "\n", with: "")
-            switch (a.tab, a.row) {
+            if a.editingID != nil {
+                switch a.tab {
+                case .website:
+                    switch a.row {
+                    case 1: a.address += typed
+                    case 2: a.name += typed
+                    case 3: a.folderName += typed
+                    default: break
+                    }
+                case .macApp:
+                    if a.row == 1 { a.name += typed }
+                    if a.row == 2 { a.folderName += typed }
+                default: break
+                }
+            } else { switch (a.tab, a.row) {
             case (.website, 2): a.name += typed
             case (.website, _): a.row = max(a.row, 1) == 3 ? 1 : max(a.row, 1); a.address += typed
             case (.macApp, _): a.row = 1; a.query += typed; a.selected = 0
             case (.steam, _), (.suggested, _): break
-            }
+            } }
             if text.hasSuffix("\n") { adder = a; handleAdder(.select); return }
         case .deleteBackward:
-            switch (a.tab, a.row) {
+            if a.editingID != nil {
+                switch a.tab {
+                case .website:
+                    if a.row == 1, !a.address.isEmpty { a.address.removeLast() }
+                    if a.row == 2, !a.name.isEmpty { a.name.removeLast() }
+                    if a.row == 3, !a.folderName.isEmpty { a.folderName.removeLast() }
+                case .macApp:
+                    if a.row == 1, !a.name.isEmpty { a.name.removeLast() }
+                    if a.row == 2, !a.folderName.isEmpty { a.folderName.removeLast() }
+                default: break
+                }
+            } else { switch (a.tab, a.row) {
             case (.website, 2): if !a.name.isEmpty { a.name.removeLast() }
             case (.website, _): if !a.address.isEmpty { a.address.removeLast() }
             case (.macApp, _): if !a.query.isEmpty { a.query.removeLast() }; a.selected = 0
             case (.steam, _), (.suggested, _): break
-            }
+            } }
         default:
             break
         }
@@ -314,6 +381,65 @@ extension TVController {
             return
         }
         finishSheet(focusID: app.id, message: String(localized: "Added \(app.name). Finding its icon…"))
+    }
+
+    func beginEditingTile(_ service: Service) {
+        guard let app = library.addedApp(service.id) else { return }
+        let isWebsite = app.url != nil
+        adder = AppAdder(
+            tab: isWebsite ? .website : .macApp,
+            row: 1,
+            address: app.url?.absoluteString ?? "",
+            name: app.name,
+            folderName: app.folderName ?? "",
+            editingID: app.id,
+            playerChoice: browserPreferences.choiceOverride(for: profile.id, serviceID: app.id)?.rawValue ?? ""
+        )
+    }
+
+    private func stepEditorPlayer(_ adder: inout AppAdder, forward: Bool) {
+        let choices = [""] + websitePlayers.map { $0.choice.rawValue }
+        let current = choices.firstIndex(of: adder.playerChoice) ?? 0
+        adder.playerChoice = choices[(current + (forward ? 1 : choices.count - 1)) % choices.count]
+    }
+
+    private func saveEditedTile() {
+        guard let a = adder, let id = a.editingID else { return }
+        let name = a.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else {
+            adder?.message = String(localized: "Enter a name for this tile.")
+            adder?.failed = true
+            return
+        }
+        let url: URL?
+        if a.tab == .website {
+            var address = a.address.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !address.contains("://") { address = "https://" + address }
+            guard let parsed = URL(string: address),
+                  ["http", "https"].contains(parsed.scheme?.lowercased() ?? ""),
+                  parsed.host() != nil else {
+                adder?.message = String(localized: "That doesn't look like a website address.")
+                adder?.failed = true
+                return
+            }
+            url = parsed
+        } else {
+            url = nil
+        }
+        let playerChoice = BrowserChoice(rawValue: a.playerChoice)
+        let shouldUpdatePlayerChoice = a.tab == .website
+            && (playerChoice == nil || websitePlayers.contains(where: { $0.choice == playerChoice }))
+        guard library.update(id, name: name, url: url, folderName: a.folderName) else {
+            adder?.message = String(localized: "Couldn't save this tile.")
+            adder?.failed = true
+            return
+        }
+        if shouldUpdatePlayerChoice {
+            browserPreferences.setChoice(playerChoice, for: profile.id, serviceID: id)
+        }
+        adder = nil
+        reloadServices()
+        showToast(String(localized: "Saved \(name)."))
     }
 
     func addSelectedMacApp() {

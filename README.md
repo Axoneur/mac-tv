@@ -29,17 +29,19 @@ Requires macOS 14 or later, on an Apple silicon or Intel Mac.
 
 ## What it does
 
-- **Apple TV's home screen:** a Top Shelf of the latest shows on each app, a dock of app tiles and the full grid below, in Liquid Glass.
-- **Your streaming apps:** Netflix, YouTube, Prime Video, JioHotstar, Apple TV, Spotify and YouTube Music in their official web players, with DRM. Add any website, Mac app or Steam game as a tile.
+- **Apple TV's home screen:** a Top Shelf of the latest shows on each app, a dock of app tiles and the full grid below, in selectable Apple TV Liquid Glass or classic frosted material (Settings › Appearance).
+- **Your streaming apps:** Netflix, YouTube, Prime Video, JioHotstar, Apple TV, Spotify and YouTube Music in their official web players, with DRM. Add any website, Mac app or Steam game as a tile, then customize its name and icon, organize tiles into folders, set a player per site, search the home screen, or import/export a profile's library.
 - **Phone remote:** scan a QR code, no app to install. Clickpad, touchpad, typing, volume and haptics; wake the screen, choose the display, or open a website. Works away from home over Tailscale.
 - **Game controllers:** PlayStation, Xbox, Switch Pro and other controllers drive it like an Apple TV controller.
 - **Movies:** plays your own video files, including MKV, with subtitles and Continue Watching, from the Mac, drives, a NAS (network shares stay connected) or a Jellyfin server you sign in to. Browse them from your phone.
 - **Watching:** skips intros and recaps, plays the next episode, and has a sleep timer.
-- **Screen saver:** Apple's live aerial wallpapers, show art, your photos, or drifting colour, with a clock.
+- **Screen saver:** Apple's live aerial wallpapers, show art, your photos, drifting colour, or online Wikimedia Commons images across nine themes, with a clock. Online images rotate every 10 minutes and show their creator and license; downloaded images are cached for offline use.
 - **Profiles:** each person gets their own apps and sign-ins.
 - **Power:** keeps the Mac awake for the remote, and can stay awake with the lid closed.
 - **Updates:** installs new versions by itself while nothing is playing, or when you choose in Settings › About.
 - **Your browser (optional):** open websites in Brave, Chrome, Edge or another Chromium browser instead of the built-in player, with that browser's sign-ins, extensions and ad blocking. Close its window and you're back on Mac TV.
+- **Built-in web protection:** the WebKit player blocks requests to a list of third-party ad and tracking domains and attempts to skip YouTube ads when a skip button is available. YouTube ads served with video content and other first-party ads may still appear; external browsers use their own extensions.
+- **Private DNS (optional):** use Cloudflare DNS over HTTPS for Mac TV's internal network requests. It runs through a loopback-only proxy and does not change macOS DNS; the built-in WebKit player and apps opened outside Mac TV are not affected (Settings › Watching).
 
 ## Privacy
 

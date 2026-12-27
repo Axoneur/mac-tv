@@ -23,4 +23,14 @@ import Testing
         let strings = html.range(of: "window.macTVStrings = "), script = html.range(of: "const $ = s =>")
         #expect(strings != nil && script != nil && strings!.lowerBound < script!.lowerBound)
     }
+
+    @Test func phoneRemoteExposesAppSearchAndDictation() {
+        let html = RemotePage.html
+        #expect(html.contains(#"id="open-search""#))
+        #expect(html.contains("Type or dictate on the TV"))
+        #expect(html.contains("tap the keyboard microphone to dictate"))
+        if case .searchApps? = RemoteCommand(json: ["a": "searchapps"]) {} else {
+            Issue.record("Phone search command was not recognized")
+        }
+    }
 }

@@ -208,7 +208,8 @@ final class JellyfinServers: ObservableObject {
         guard let artwork = movie.artwork else { return nil }
         let request = request(server.address, "/Items/\(artwork)/Images/Primary", query: ["maxHeight": "900", "quality": "90"],
                               token: JellyfinKeychain.token(server: server.id))
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let session = try? await AppNetwork.shared.session(),
+              let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return data
     }
@@ -390,7 +391,8 @@ final class JellyfinServers: ObservableObject {
     }
 
     private nonisolated static func call(_ request: URLRequest) async throws -> Any {
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let session = try await AppNetwork.shared.session()
+        let (data, response) = try await session.data(for: request)
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else { throw Failure.http(code) }
         return data.isEmpty ? [String: Any]() : try JSONSerialization.jsonObject(with: data)

@@ -4,7 +4,7 @@ import SwiftUI
 /// Pin / earlier / later keep the same app selected so the row moves with it; remove keeps the slot.
 struct AppOrganizer: Equatable {
     enum Action: Int, CaseIterable {
-        case pin, earlier, later, remove
+        case pin, earlier, later, edit, remove
     }
 
     var selectedID: String?
@@ -113,6 +113,9 @@ extension TVController {
             case .later:
                 moveApp(id, by: 1)
                 organizer = AppOrganizer(selectedID: id, action: .later)
+            case .edit:
+                guard let service = arrangedServices.first(where: { $0.id == id }) else { return }
+                beginEditingTile(service)
             case .remove:
                 removeApp(id)
                 selectOrganizerSlot(index, action: .remove)
@@ -275,6 +278,9 @@ struct AppOrganizerSheet: View {
                          enabled: tv.canMoveApp(service.id, by: -1))
             actionButton(.later, title: String(localized: "Later"), symbol: "arrow.down", service: service,
                          enabled: tv.canMoveApp(service.id, by: 1))
+            actionButton(.edit, title: String(localized: "Edit"), symbol: "pencil",
+                         service: service, enabled: tv.library.containsAddedApp(service.id))
+            folderMenu(service)
             removeButton(service)
         }
         .padding(.horizontal, 20).padding(.vertical, 18)
@@ -289,6 +295,25 @@ struct AppOrganizerSheet: View {
                 .animation(reduceMotion ? nil : Motion.focus, value: selected)
                 .allowsHitTesting(false)
         }
+    }
+
+    private func folderMenu(_ service: Service) -> some View {
+        Menu {
+            Button("No folder") { tv.setFolder(nil, for: service.id) }
+            ForEach(tv.library.folderNames, id: \.self) { name in
+                Button(name) { tv.setFolder(name, for: service.id) }
+            }
+            Divider()
+            Button("Create folder…") { tv.createFolder(for: service.id) }
+        } label: {
+            Label(service.folderName ?? String(localized: "Folder"), systemImage: "folder")
+                .font(.system(size: 20, weight: .semibold))
+                .frame(width: 132, height: 54)
+                .foregroundStyle(.white)
+                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+        }
+        .menuStyle(.borderlessButton)
+        .accessibilityLabel("Folder for \(service.name)")
     }
 
     private func actionButton(_ action: AppOrganizer.Action, title: String, symbol: String,

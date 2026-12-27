@@ -73,6 +73,7 @@ enum BrowserDiscovery {
 struct BrowserPreferences {
     private let defaults: UserDefaults
     private let key = "websitePlayerByProfile"
+    private let siteKey = "websitePlayerByTile"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -84,9 +85,28 @@ struct BrowserPreferences {
         return choices[profileID].flatMap(BrowserChoice.init(rawValue:)) ?? .embedded
     }
 
+    func choice(for profileID: String, serviceID: String) -> BrowserChoice {
+        let choices = defaults.dictionary(forKey: siteKey) as? [String: String] ?? [:]
+        return choices["\(profileID):\(serviceID)"].flatMap(BrowserChoice.init(rawValue:))
+            ?? choice(for: profileID)
+    }
+
+    func choiceOverride(for profileID: String, serviceID: String) -> BrowserChoice? {
+        let choices = defaults.dictionary(forKey: siteKey) as? [String: String] ?? [:]
+        return choices["\(profileID):\(serviceID)"].flatMap(BrowserChoice.init(rawValue:))
+    }
+
     func setChoice(_ choice: BrowserChoice, for profileID: String) {
         var choices = defaults.dictionary(forKey: key) as? [String: String] ?? [:]
         choices[profileID] = choice.rawValue
         defaults.set(choices, forKey: key)
+    }
+
+    func setChoice(_ choice: BrowserChoice?, for profileID: String, serviceID: String) {
+        var choices = defaults.dictionary(forKey: siteKey) as? [String: String] ?? [:]
+        let key = "\(profileID):\(serviceID)"
+        if let choice { choices[key] = choice.rawValue }
+        else { choices.removeValue(forKey: key) }
+        defaults.set(choices, forKey: siteKey)
     }
 }

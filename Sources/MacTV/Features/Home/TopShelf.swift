@@ -283,7 +283,8 @@ final class TopShelfFeed: ObservableObject {
     /// Saves a show's picture to the cache, unless it carries writing in a script other than Latin:
     /// a title in a language most people here can't read looks like a mistake.
     private nonisolated static func download(_ url: URL, to file: URL) async -> Bool {
-        guard let (data, response) = try? await URLSession.shared.data(from: url),
+        guard let session = try? await AppNetwork.shared.session(),
+              let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200,
               NSImage(data: data) != nil else { return false }
         guard await !Task.detached(operation: { hasForeignText(data) }).value else { return false }
@@ -306,7 +307,8 @@ final class TopShelfFeed: ObservableObject {
     /// TVmaze allows about 20 requests every 10 seconds, so requests are paced.
     private static func json(_ address: String) async -> Any? {
         try? await Task.sleep(for: .milliseconds(550))
-        guard let url = URL(string: address), let (data, response) = try? await URLSession.shared.data(from: url),
+        guard let url = URL(string: address), let session = try? await AppNetwork.shared.session(),
+              let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
         return try? JSONSerialization.jsonObject(with: data)
     }
@@ -323,7 +325,8 @@ final class TopShelfFeed: ObservableObject {
                     continue
                 }
                 Task {
-                    guard let (data, response) = try? await URLSession.shared.data(from: show.image),
+                    guard let session = try? await AppNetwork.shared.session(),
+                          let (data, response) = try? await session.data(from: show.image),
                           (response as? HTTPURLResponse)?.statusCode == 200, NSImage(data: data) != nil else { return }
                     try? data.write(to: file, options: .atomic)
                     add(show, to: serviceID)

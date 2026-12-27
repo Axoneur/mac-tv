@@ -54,6 +54,77 @@ struct AppLibraryTests {
     }
 
     @Test
+    func customTileEditsAndFoldersSurviveReload() throws {
+        try withFolder { folder in
+            let library = AppLibrary(folder: folder)
+            let tile = library.add(name: "Streaming", url: URL(string: "https://example.com/start"), bundleID: nil)
+            #expect(library.update(tile.id, name: "Watch", url: URL(string: "https://example.com/live"), folderName: " Video "))
+            let reloaded = AppLibrary(folder: folder)
+            let service = try #require(reloaded.services().first { $0.id == tile.id })
+            #expect(service.name == "Watch")
+            #expect(service.kind == .web(URL(string: "https://example.com/live")!))
+            #expect(service.folderName == "Video")
+            #expect(reloaded.folderNames == ["Video"])
+
+            #expect(reloaded.setFolder("Streaming", for: "netflix"))
+            #expect(AppLibrary(folder: folder).services().first { $0.id == "netflix" }?.folderName == "Streaming")
+        }
+    }
+
+    @Test
+    func libraryExportPreservesOrderFoldersFavouritesAndIcons() throws {
+        try withFolder { sourceFolder in
+            try withFolder { destinationFolder in
+                let source = AppLibrary(folder: sourceFolder)
+                let tile = source.add(name: "Streaming", url: URL(string: "https://example.com/start"), bundleID: nil)
+                #expect(source.update(tile.id, name: "Watch", url: URL(string: "https://example.com/live"), folderName: "Video"))
+                #expect(source.setPinned(tile.id, true))
+
+                let image = NSImage(size: NSSize(width: 8, height: 8), flipped: false) { rect in
+                    NSColor.white.setFill()
+                    rect.fill()
+                    return true
+                }
+                let png = try #require(image.tiffRepresentation.flatMap {
+                    NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:])
+                })
+                source.setIcon(png, accent: nil, for: tile.id, custom: true)
+
+                let destination = AppLibrary(folder: destinationFolder)
+                try destination.importData(source.exportData())
+                let imported = try #require(destination.services().first { $0.id == tile.id })
+                #expect(imported.name == "Watch")
+                #expect(imported.folderName == "Video")
+                #expect(destination.isPinned(tile.id))
+                #expect(FileManager.default.fileExists(atPath: destination.iconFile(for: tile.id).path))
+            }
+        }
+    }
+
+    @Test
+    func libraryImportRejectsAddedTilesThatShadowBuiltIns() {
+        var saved = AppLibrary.Saved()
+        saved.added = [AddedApp(id: "netflix", name: "Replacement", url: URL(string: "https://example.com"),
+                                bundleID: nil, steamID: nil)]
+        let package = LibraryExport(version: 1, saved: saved, icons: [:])
+        #expect(throws: LibraryExport.Error.self) {
+            try package.validate()
+        }
+    }
+
+    @Test
+    func libraryImportRejectsTileIDsThatCanEscapeTheIconsFolder() {
+        var saved = AppLibrary.Saved()
+        saved.added = [AddedApp(id: "../../outside", name: "Injected", url: URL(string: "https://example.com"),
+                                bundleID: nil, steamID: nil)]
+        let package = LibraryExport(version: 1, saved: saved, icons: ["../../outside": Data()])
+
+        #expect(throws: LibraryExport.Error.self) {
+            try package.validate()
+        }
+    }
+
+    @Test
     func testPinsAndOrderSurviveReloadAndNewAppAppendsUnpinned() throws {
         try withFolder { folder in
             let library = AppLibrary(folder: folder)

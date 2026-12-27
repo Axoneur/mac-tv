@@ -33,6 +33,8 @@ struct AddedApp: Codable, Hashable {
     var steamID: String?
     /// The icon's brand colour, found once the icon arrives; tints its Top Shelf.
     var accent: String?
+    var folderName: String?
+    var customIcon: Bool?
 }
 
 /// The home screen's apps: the built-in catalog minus any the user removed, plus the apps they
@@ -40,15 +42,16 @@ struct AddedApp: Codable, Hashable {
 /// apps-<profile>.json for profiles after the first.
 @MainActor
 final class AppLibrary {
-    private struct Saved: Codable {
+    struct Saved: Codable {
         var added: [AddedApp] = []
         var hidden: Set<String> = []
         var order: [String] = []
         var pinned: Set<String> = []
+        var folders: [String: String] = [:]
 
         init() {}
 
-        private enum CodingKeys: String, CodingKey { case added, hidden, order, pinned }
+        private enum CodingKeys: String, CodingKey { case added, hidden, order, pinned, folders }
 
         init(from decoder: Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -56,6 +59,7 @@ final class AppLibrary {
             hidden = try values.decodeIfPresent(Set<String>.self, forKey: .hidden) ?? []
             order = try values.decodeIfPresent([String].self, forKey: .order) ?? []
             pinned = try values.decodeIfPresent(Set<String>.self, forKey: .pinned) ?? []
+            folders = try values.decodeIfPresent([String: String].self, forKey: .folders) ?? [:]
         }
     }
 
@@ -111,7 +115,12 @@ final class AppLibrary {
 
     /// Includes hidden and temporarily unavailable apps, so their positions survive restoration.
     private var orderedApps: [Service] {
-        let apps = Catalog.services.filter(Self.canArrange) + saved.added.compactMap(service(for:))
+        let builtIns = Catalog.services.filter(Self.canArrange).map { service in
+            var service = service
+            service.folderName = saved.folders[service.id]
+            return service
+        }
+        let apps = builtIns + saved.added.compactMap(service(for:))
         var remaining = Dictionary(apps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let ordered = saved.order.compactMap { remaining.removeValue(forKey: $0) }
         return ordered + apps.filter { remaining.removeValue(forKey: $0.id) != nil }
@@ -163,7 +172,8 @@ final class AppLibrary {
         let accent = app.accent ?? "#8E8E93"
         return Service(id: app.id, name: app.name, kind: kind,
                        iconFile: FileManager.default.fileExists(atPath: icon.path) ? icon : nil,
-                       accent: accent, deep: TileArt.brandDeep(fromAccent: accent))
+                       accent: accent, deep: TileArt.brandDeep(fromAccent: accent),
+                       folderName: app.folderName)
     }
 
     @discardableResult
@@ -183,14 +193,127 @@ final class AppLibrary {
 
     func containsAddedApp(_ id: String) -> Bool { saved.added.contains { $0.id == id } }
 
-    func setIcon(_ png: Data, accent: String?, for id: String) {
+    func addedApp(_ id: String) -> AddedApp? { saved.added.first { $0.id == id } }
+
+    func exportData() throws -> Data {
+        let icons = Dictionary(uniqueKeysWithValues: saved.added.compactMap { app -> (String, Data)? in
+            guard let data = try? Data(contentsOf: iconFile(for: app.id)), !data.isEmpty else { return nil }
+            return (app.id, data)
+        })
+        guard icons.values.allSatisfy({ $0.count <= LibraryExport.maximumIconBytes }),
+              icons.values.reduce(0, { $0 + $1.count }) <= LibraryExport.maximumBytes
+        else { throw LibraryExport.Error.tooLarge }
+        let package = LibraryExport(version: 1, saved: saved, icons: icons)
+        try package.validate()
+        let data = try JSONEncoder().encode(package)
+        guard data.count <= LibraryExport.maximumBytes else { throw LibraryExport.Error.tooLarge }
+        return data
+    }
+
+    func importData(_ data: Data) throws {
+        guard data.count <= LibraryExport.maximumBytes else { throw LibraryExport.Error.tooLarge }
+        let package = try JSONDecoder().decode(LibraryExport.self, from: data)
+        guard package.version == 1 else { throw LibraryExport.Error.unsupportedVersion }
+        try package.validate()
+
+        let old = saved
+        saved = package.saved
+        do {
+            for (id, image) in package.icons {
+                try image.write(to: iconFile(for: id), options: .atomic)
+            }
+            guard save() else { throw LibraryExport.Error.couldNotSave }
+        } catch {
+            saved = old
+            _ = save()
+            throw error
+        }
+    }
+
+    @discardableResult
+    func update(_ id: String, name: String, url: URL?, folderName: String?) -> Bool {
+        guard let index = saved.added.firstIndex(where: { $0.id == id }) else { return false }
+        let old = saved.added[index]
+        saved.added[index].name = name
+        saved.added[index].url = url
+        saved.added[index].folderName = Self.normalizedFolder(folderName)
+        guard save() else {
+            saved.added[index] = old
+            return false
+        }
+        return true
+    }
+
+    @discardableResult
+    func setFolder(_ folderName: String?, for id: String) -> Bool {
+        if let index = saved.added.firstIndex(where: { $0.id == id }) {
+            let old = saved.added[index].folderName
+            saved.added[index].folderName = Self.normalizedFolder(folderName)
+            guard save() else { saved.added[index].folderName = old; return false }
+            return true
+        }
+        guard Catalog.services.contains(where: { $0.id == id && Self.canArrange($0) }) else { return false }
+        let old = saved.folders[id]
+        if let folder = Self.normalizedFolder(folderName) { saved.folders[id] = folder }
+        else { saved.folders.removeValue(forKey: id) }
+        guard save() else {
+            if let old { saved.folders[id] = old } else { saved.folders.removeValue(forKey: id) }
+            return false
+        }
+        return true
+    }
+
+    func folderName(for id: String) -> String? {
+        saved.added.first(where: { $0.id == id })?.folderName ?? saved.folders[id]
+    }
+
+    var folderNames: [String] {
+        Set(saved.added.compactMap(\.folderName) + Array(saved.folders.values)).sorted {
+            $0.localizedStandardCompare($1) == .orderedAscending
+        }
+    }
+
+    private static func normalizedFolder(_ name: String?) -> String? {
+        guard let value = name?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+        return String(value.prefix(40))
+    }
+
+    func setIcon(_ png: Data, accent: String?, for id: String, custom: Bool = false) {
         guard containsAddedApp(id) else { return }
-        Log.app.attempt("Saving an app icon") { try png.write(to: iconFile(for: id), options: .atomic) }
-        // Keep a catalog/preset accent when the icon has no extractable brand colour.
-        if let accent, let index = saved.added.firstIndex(where: { $0.id == id }) {
-            saved.added[index].accent = accent
+        do {
+            try png.write(to: iconFile(for: id), options: .atomic)
+        } catch {
+            Log.app.error("Couldn't save an app icon: \(error.localizedDescription, privacy: .public)")
+            return
+        }
+        if let index = saved.added.firstIndex(where: { $0.id == id }) {
+            // Keep a catalog/preset accent when the icon has no extractable brand colour.
+            if let accent { saved.added[index].accent = accent }
+            if custom { saved.added[index].customIcon = true }
             save()
         }
+    }
+
+    func hasCustomIcon(_ id: String) -> Bool {
+        saved.added.first(where: { $0.id == id })?.customIcon == true
+    }
+
+    @discardableResult
+    func resetIcon(for id: String) -> Bool {
+        guard let index = saved.added.firstIndex(where: { $0.id == id }) else { return false }
+        let old = saved.added[index].customIcon
+        let icon = iconFile(for: id)
+        let original = try? Data(contentsOf: icon)
+        do { try FileManager.default.removeItem(at: icon) }
+        catch where (error as NSError).code == NSFileNoSuchFileError { }
+        catch { return false }
+        saved.added[index].customIcon = false
+        guard save() else {
+            saved.added[index].customIcon = old
+            if let original { try? original.write(to: icon, options: .atomic) }
+            return false
+        }
+        return true
     }
 
     func setHero(_ jpeg: Data, for id: String) {
@@ -352,7 +475,8 @@ enum IconFinder {
     private static func fetch(_ url: URL) async -> Data? {
         var request = URLRequest(url: url, timeoutInterval: 10)
         request.setValue(UserAgent.safari, forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let session = try? await AppNetwork.shared.session(),
+              let (data, response) = try? await session.data(for: request),
               (response as? HTTPURLResponse)?.statusCode ?? 0 < 400 else { return nil }
         return data
     }

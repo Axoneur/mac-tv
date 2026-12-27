@@ -29,6 +29,17 @@ struct AppAdderTests {
         }
     }
 
+    @Test func fitnessSitesAreBuiltInWebApps() throws {
+        let blender = try #require(Catalog.services.first { $0.id == "fitnessblender" })
+        let strength = try #require(Catalog.services.first { $0.id == "muscleandstrength" })
+        guard case .web(let blenderURL) = blender.kind, case .web(let strengthURL) = strength.kind else {
+            Issue.record("Fitness tiles must open websites")
+            return
+        }
+        #expect(blenderURL.absoluteString == "https://www.fitnessblender.com/videos?exclusive%5B%5D=0")
+        #expect(strengthURL.absoluteString == "https://www.muscleandstrength.com/exercises")
+    }
+
     @Test func shouldersCycleTabsFromAnyRow() {
         let (tv, folder) = tempLibrary()
         defer { try? FileManager.default.removeItem(at: folder) }

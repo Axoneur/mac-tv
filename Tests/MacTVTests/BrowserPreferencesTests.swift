@@ -39,6 +39,26 @@ struct BrowserPreferencesTests {
     }
 
     @Test
+    func siteSpecificPlayerOverridesProfileDefaultAndCanBeCleared() throws {
+        try withDefaults { defaults in
+            let preferences = BrowserPreferences(defaults: defaults)
+            preferences.setChoice(.brave, for: "main")
+            preferences.setChoice(.embedded, for: "main", serviceID: "youtube")
+            preferences.setChoice(.app("com.apple.Safari"), for: "main", serviceID: "news")
+            #expect(preferences.choice(for: "main", serviceID: "youtube") == .embedded)
+            #expect(preferences.choiceOverride(for: "main", serviceID: "youtube") == .embedded)
+            #expect(preferences.choice(for: "main", serviceID: "news") == .app("com.apple.Safari"))
+            #expect(preferences.choiceOverride(for: "main", serviceID: "news") == .app("com.apple.Safari"))
+            #expect(preferences.choice(for: "main", serviceID: "streaming") == .brave)
+            #expect(preferences.choiceOverride(for: "main", serviceID: "streaming") == nil)
+            #expect(preferences.choice(for: "other", serviceID: "news") == .embedded)
+            preferences.setChoice(nil, for: "main", serviceID: "youtube")
+            #expect(preferences.choice(for: "main", serviceID: "youtube") == .brave)
+            #expect(preferences.choiceOverride(for: "main", serviceID: "youtube") == nil)
+        }
+    }
+
+    @Test
     func rawValuesRoundTripAndBraveIsNeverAnOtherBrowser() {
         for choice in [BrowserChoice.embedded, .brave, .app("org.mozilla.firefox")] {
             #expect(BrowserChoice(rawValue: choice.rawValue) == choice)
@@ -151,6 +171,23 @@ struct WebsitePlayerTests {
             tv.stepWebsitePlayer(forward: false)
             #expect(tv.websitePlayerName == "Firefox")
             #expect(tv.browserPreferences.choice(for: tv.profile.id) == .app("org.mozilla.firefox"))
+        }
+    }
+
+    @Test
+    func editingAWebsitePreservesItsInheritedPlayerChoice() throws {
+        try withController { tv in
+            let tile = tv.library.add(name: "Example", url: URL(string: "https://example.com"), bundleID: nil)
+            tv.reloadServices()
+            tv.browserPreferences.setChoice(.brave, for: tv.profile.id)
+            let service = try #require(tv.services.first { $0.id == tile.id })
+
+            tv.beginEditingTile(service)
+            #expect(tv.adder?.playerChoice == "")
+
+            tv.browserPreferences.setChoice(.embedded, for: tv.profile.id, serviceID: tile.id)
+            tv.beginEditingTile(service)
+            #expect(tv.adder?.playerChoice == BrowserChoice.embedded.rawValue)
         }
     }
 }

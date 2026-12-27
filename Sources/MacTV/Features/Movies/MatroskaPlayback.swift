@@ -46,6 +46,8 @@ final class MatroskaPlayback: NSObject, @unchecked Sendable {
     private var subtitle: MatroskaReader.Track?
     private var pendingVideo: [MatroskaReader.Block] = []
     private var pendingAudio: [MatroskaReader.Block] = []
+    private var audioDecoder: MatroskaAudioDecoder?
+    private var audioProcessingFailed = false
     private var reachedEnd = false
     private var lastTime: Int64 = 0
     private var hideBefore: Int64 = .min
@@ -53,6 +55,7 @@ final class MatroskaPlayback: NSObject, @unchecked Sendable {
     private let cueLock = NSLock()
     private var cues: [SubtitleCue] = []
     private var endedFlag = false
+    private(set) var audioProfile: MovieAudioProfile = .off
 
     /// Opens the file, or says why it can't play here (another app can take it). It reads the
     /// headers, so call it off the main thread; make the playback from the result on the main actor.
@@ -124,11 +127,35 @@ final class MatroskaPlayback: NSObject, @unchecked Sendable {
         guard audioTracks.indices.contains(index), index != selectedAudio else { return }
         selectedAudio = index
         let now = currentTime
+        let profile = audioProfile
         queue.async { [self] in
             audio = audioTracks[index]
+            audioDecoder = profile == .off ? nil : try? MatroskaAudioDecoder(format: audioTracks[index].format, profile: profile)
+            audioProcessingFailed = profile != .off && audioDecoder == nil
             reader.wanted = wantedTracks()
         }
         reposition(to: now, rate: isPlaying ? 1 : 0)
+    }
+
+    func setAudioProfile(_ profile: MovieAudioProfile) -> Bool {
+        let replacement: MatroskaAudioDecoder?
+        if profile == .off {
+            replacement = nil
+        } else {
+            guard let selectedAudio, audioTracks.indices.contains(selectedAudio),
+                  let decoder = try? MatroskaAudioDecoder(format: audioTracks[selectedAudio].format, profile: profile) else {
+                return false
+            }
+            replacement = decoder
+        }
+        audioProfile = profile
+        let now = currentTime
+        queue.async { [self] in
+            audioDecoder = replacement
+            audioProcessingFailed = false
+        }
+        reposition(to: now, rate: isPlaying ? 1 : 0)
+        return true
     }
 
     func selectSubtitle(_ index: Int?) {
@@ -161,6 +188,7 @@ final class MatroskaPlayback: NSObject, @unchecked Sendable {
     var renderFailure: String? {
         if videoRenderer.status == .failed { return "video" }
         if audioRenderer.status == .failed { return "audio" }
+        if queue.sync(execute: { audioProcessingFailed }) { return "audio" }
         return nil
     }
 
@@ -187,6 +215,8 @@ final class MatroskaPlayback: NSObject, @unchecked Sendable {
             audioRenderer.flush()
             pendingVideo = []
             pendingAudio = []
+            audioDecoder?.reset()
+            audioProcessingFailed = false
             reachedEnd = false
             endedFlag = false
             cueLock.lock(); cues = []; cueLock.unlock()
@@ -247,7 +277,18 @@ final class MatroskaPlayback: NSObject, @unchecked Sendable {
                 return
             }
             if block.time + 50_000_000 < hideBefore { continue }
-            if let sample = Self.audioSample(block.frames, format: audio.format, pts: block.time) {
+            let sample: CMSampleBuffer?
+            if let audioDecoder {
+                sample = audioDecoder.decode(block.frames, presentationTime: block.time)
+                if audioDecoder.didFail {
+                    audioProcessingFailed = true
+                    audioRenderer.stopRequestingMediaData()
+                    return
+                }
+            } else {
+                sample = Self.audioSample(block.frames, format: audio.format, pts: block.time)
+            }
+            if let sample {
                 audioRenderer.enqueue(sample)
             }
         }

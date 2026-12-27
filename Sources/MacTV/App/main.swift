@@ -419,9 +419,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if tv.noteActivity() { return nil }
             guard tv.mode == .launcher || tv.mode == .movie else { return event }
             let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.numericPad, .function])
+            if mods == [.command], event.charactersIgnoringModifiers?.lowercased() == "f",
+               tv.mode == .launcher, tv.activeSheet == nil {
+                tv.openHomeSearch()
+                return nil
+            }
             // The add-app sheet takes typing: letters, Space, Delete and ⌘V go to its fields.
             // So does naming a new profile.
-            if tv.adder != nil || tv.profilePicker?.naming != nil || tv.movies?.shareForm != nil {
+            if tv.adder != nil || tv.homeSearch != nil || tv.profilePicker?.naming != nil || tv.movies?.shareForm != nil {
                 if mods == [.command], event.charactersIgnoringModifiers == "v",
                    let pasted = NSPasteboard.general.string(forType: .string) {
                     tv.handle(.text(pasted))
