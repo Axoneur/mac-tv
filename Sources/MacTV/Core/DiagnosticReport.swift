@@ -36,7 +36,7 @@ enum DiagnosticReport {
         add("Mac", "\(sysctl("hw.model") ?? "?"), \(architecture), \(ProcessInfo.processInfo.physicalMemory >> 30) GB")
         add("Open for", duration(Date().timeIntervalSince(launched)))
         add("Showing", screenName(tv))
-        add("Website player", tv.websitePlayerName)
+        add("Website player", "Built-in (WebKit)")
         add("IINA installed", yesNo(NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.colliderli.iina") != nil))
         add("Accessibility allowed", yesNo(AXIsProcessTrusted()))
 

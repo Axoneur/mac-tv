@@ -255,7 +255,6 @@ async function readState() {
     $('#lid-override').checked = s.lidOverride;
     $('#lid-status').textContent = s.lidStatus || '';
     if (!displayChanging) updateDisplays(s.displaySetup);
-    renderPlayerChoices(typeof s.websitePlayer === 'string' ? s.websitePlayer : 'embedded', s.braveInstalled === true, s.websitePlayers);
     const player = s.externalPlayer && s.externalPlayer.name === 'IINA' ? s.externalPlayer : null;
     $('#iina-controls').hidden = !player;
     const iinaStatus = player && typeof player.status === 'string' ? player.status : '';
@@ -311,21 +310,6 @@ function updateDisplays(setup) {
     ? availableDisplays.map(display => choiceRow(display.name, display.current ? t('Showing now') : '', display === selected,
         displayChanging, () => chooseDisplay(display)))
     : [choiceRow(t('No displays available'), '', false, true, () => {})]));
-}
-
-// The browsers on this Mac, as the Mac lists them; an older Mac TV sends no list, so offer Built-in and Brave.
-function renderPlayerChoices(current, braveInstalled, players) {
-  if (!Array.isArray(players) || !players.length) {
-    $('#website-player-value').textContent = current === 'brave' ? 'Brave' : t('Built-in');
-    $('#website-player').replaceChildren(
-      choiceRow(t('Built-in'), '', current !== 'brave', false, () => choosePlayer('embedded')),
-      choiceRow('Brave', braveInstalled ? '' : t('Not installed'), current === 'brave', !braveInstalled && current !== 'brave', () => choosePlayer('brave')));
-    return;
-  }
-  const selected = players.find(player => player.id === current) || players[0];
-  $('#website-player-value').textContent = selected.name;
-  $('#website-player').replaceChildren(...players.map(player =>
-    choiceRow(player.name, '', player === selected, false, () => choosePlayer(player.id))));
 }
 
 // Apps sheet: launch tiles, or accessible controls for arranging the same apps.
@@ -993,21 +977,6 @@ async function chooseDisplay(display) {
     displayChanging = false;
     await refresh();
   }
-}
-async function choosePlayer(player) {
-  const note = $('#browser-msg');
-  note.hidden = true;
-  try {
-    await api('/browser/preference', { player });
-    haptic('tap');
-  } catch (error) {
-    if (error.message !== 'unpaired') {
-      note.textContent = error.message || t('Could not change website player.');
-      note.hidden = false;
-      haptic('error');
-    }
-  }
-  await refresh();
 }
 $('#auto-skip').onchange = e => send('setting', { k: 'autoSkip', v: e.target.checked });
 $('#auto-next').onchange = e => send('setting', { k: 'autoNext', v: e.target.checked });

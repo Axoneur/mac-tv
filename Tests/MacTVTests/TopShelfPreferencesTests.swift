@@ -30,6 +30,15 @@ struct TopShelfPreferencesTests {
         #expect(ShelfSearch.url(serviceID: "hotstar", query: query) == nil)
         #expect(ShelfSearch.url(serviceID: "other", query: query) == nil)
     }
+
+    @Test
+    func customMusicTileUsesDirectTopShelfOpenWithoutAChartSearch() throws {
+        let url = try #require(URL(string: "https://audio.example.org/player"))
+        let music = Service(id: "music-source", name: "Music", kind: .web(url))
+        let feed = TopShelfFeed.shared
+        #expect(feed.currentShow(for: music) == nil)
+        #expect(feed.searchURL(for: music) == nil)
+    }
 }
 
 extension TopShelfPreferencesTests {

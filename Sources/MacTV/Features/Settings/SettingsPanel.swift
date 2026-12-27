@@ -10,7 +10,7 @@ struct SettingsPanel: Equatable {
     /// One row on a section's page.
     enum Row: Equatable {
         case phoneRemote, pairingCode, controller, keyboardLayout, autoShowKeyboard
-        case sleepTimer, autoSkip, autoNext, youtubeCasting, playbackCheck, websitePlayer
+        case sleepTimer, autoSkip, autoNext, youtubeCasting, playbackCheck
         case addApp, arrangeApps, topShelfPreferences, homeLayout
         case dedicatedTV, preferredDisplay, launchAtLogin, startFullScreen, macAppsFullScreen
         case wallpaper, aerialCategory, saverDelay, saverClock, saverPreview
@@ -22,7 +22,7 @@ struct SettingsPanel: Equatable {
         var adjustsWithArrows: Bool {
             switch self {
             case .sleepTimer, .wallpaper, .aerialCategory, .saverDelay, .saverClock, .feedback,
-                 .autoSkip, .autoNext, .youtubeCasting, .websitePlayer, .homeLayout, .keyboardLayout, .autoShowKeyboard,
+                 .autoSkip, .autoNext, .youtubeCasting, .homeLayout, .keyboardLayout, .autoShowKeyboard,
                  .dedicatedTV, .preferredDisplay, .launchAtLogin, .startFullScreen, .macAppsFullScreen,
                  .keepMacAwake, .lidOverride, .analytics, .autoUpdate:
                 true
@@ -38,7 +38,7 @@ struct SettingsPanel: Equatable {
                  .analytics, .autoUpdate, .dedicatedTV, .launchAtLogin, .autoShowKeyboard,
                  .startFullScreen, .macAppsFullScreen:
                 "Toggle"
-            case .sleepTimer, .websitePlayer, .preferredDisplay, .wallpaper, .aerialCategory, .saverDelay,
+            case .sleepTimer, .preferredDisplay, .wallpaper, .aerialCategory, .saverDelay,
                  .homeLayout, .keyboardLayout:
                 // ←→ already says Change; OK advances the same value.
                 "Select"
@@ -114,7 +114,7 @@ extension SettingsPanel.Section {
     @MainActor var rows: [SettingsPanel.Row] {
         switch self {
         case .remotes: [.phoneRemote, .pairingCode, .controller, .keyboardLayout, .autoShowKeyboard]
-        case .watching: [.sleepTimer, .autoSkip, .autoNext, .youtubeCasting, .playbackCheck, .websitePlayer]
+        case .watching: [.sleepTimer, .autoSkip, .autoNext, .youtubeCasting, .playbackCheck]
         case .screenSaver: ScreenSaverSettings.wallpaper == .aerials && !Aerials.categories.isEmpty
             ? [.wallpaper, .aerialCategory, .saverDelay, .saverClock, .saverPreview]
             : [.wallpaper, .saverDelay, .saverClock, .saverPreview]
@@ -222,7 +222,6 @@ extension TVController {
         case .startFullScreen: preferences.startFullScreen = forward
         case .macAppsFullScreen: preferences.macAppsFullScreen = forward
         case .sleepTimer: stepSleepTimer(by: forward ? 1 : -1, wrap: false)
-        case .websitePlayer: stepWebsitePlayer(forward: forward)
         case .keyboardLayout: stepKeyboardLayout(forward: forward)
         case .autoShowKeyboard: preferences.autoShowOnScreenKeyboard = forward
         case .wallpaper: ScreenSaverSettings.step(forward ? 1 : -1)
@@ -264,7 +263,6 @@ extension TVController {
         case .startFullScreen: preferences.startFullScreen.toggle()
         case .macAppsFullScreen: preferences.macAppsFullScreen.toggle()
         case .sleepTimer: stepSleepTimer(by: 1, wrap: true)
-        case .websitePlayer: stepWebsitePlayer()
         case .keyboardLayout: stepKeyboardLayout()
         case .autoShowKeyboard: preferences.autoShowOnScreenKeyboard.toggle()
         case .autoSkip: autoSkip.toggle()
@@ -521,9 +519,6 @@ struct SettingsSheet: View {
             title("Sleep timer")
             let minutes = tv.sleepMinutesLeft
             stepper(minutes == 0 ? String(localized: "Off") : String(localized: "\(minutes) min left"), active: panel.row == 0)
-        case .websitePlayer:
-            title("Website player")
-            stepper(tv.websitePlayerName, active: panel.section.rows[panel.row] == .websitePlayer)
         case .keyboardLayout:
             title("On-screen keyboard")
             stepper(tv.keyboardLayout.title, active: panel.section.rows[panel.row] == .keyboardLayout)

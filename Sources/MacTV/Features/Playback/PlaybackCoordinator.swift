@@ -76,21 +76,8 @@ final class PlaybackCoordinator: NSObject, ObservableObject {
     // MARK: - Web Playback
 
     func playWeb(_ service: Service, url: URL) {
-        var notice = String(localized: "Home on your phone remote, or ⌘⇧H, comes back here")
-        switch tv?.browserPreferences.choice(for: tv?.profile.id ?? "") {
-        case .brave:
-            playInBrowser(BrowserChoice.braveBundleID, name: "Brave", service: service, url: url)
-            return
-        case .app(let bundleID):
-            if NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil {
-                playInBrowser(bundleID, name: tv?.websitePlayerName ?? String(localized: "the browser"), service: service, url: url)
-                return
-            }
-            notice = String(localized: "The chosen browser isn't installed, so Mac TV is playing \(service.name)")
-        default: break
-        }
         let targetURL = service.id == "youtube" ? (tv?.decoratedYouTubeLaunchURL(from: url) ?? url) : url
-        playWebEmbedded(service, url: targetURL, notice: notice)
+        playWebEmbedded(service, url: targetURL)
     }
 
     /// Opens a web service directly in Mac TV's built-in WebView, bypassing external browser choice.

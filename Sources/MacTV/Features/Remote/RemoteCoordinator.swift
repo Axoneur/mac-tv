@@ -166,9 +166,6 @@ final class RemoteCoordinator: ObservableObject {
             networkWake["enabled"] = enabled
         }
         state["networkWake"] = networkWake
-        state["websitePlayer"] = tv.browserPreferences.choice(for: tv.profile.id).rawValue
-        state["braveInstalled"] = tv.braveInstalled
-        state["websitePlayers"] = tv.websitePlayers.map { ["id": $0.choice.rawValue, "name": $0.name] }
         state["youtubeCasting"] = tv.youtubeCastingEnabled
         state["cast"] = tv.castRemoteState()
 
@@ -304,13 +301,6 @@ final class RemoteCoordinator: ObservableObject {
                 return .json(["error": String(localized: "Enter a YouTube video link or 11-character video ID.")], status: "400 Bad Request")
             }
             return .json(["ok": true, "videoID": videoID])
-        }
-        if request.method == "POST", request.path == "/browser/preference" {
-            guard let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any],
-                  let raw = body["player"] as? String, tv.setWebsitePlayer(raw) else {
-                return .json(["error": String(localized: "That website player isn't installed on this Mac.")], status: "400 Bad Request")
-            }
-            return .json(["ok": true])
         }
         if let response = tv.handleSubtitleRequest(request) ?? tv.handleFilesRequest(request) { return response }
         let body = (try? JSONSerialization.jsonObject(with: request.body)) as? [String: Any] ?? [:]
